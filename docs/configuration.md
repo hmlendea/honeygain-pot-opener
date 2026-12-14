@@ -11,7 +11,8 @@
     "password": "string"
   },
   "debugSettings": {
-    "isDebugMode": "boolean"
+    "isDebugMode": "boolean",
+    "driverInitializationTimeoutSeconds": "integer"
   },
   "nuciLoggerSettings": {
     "logFilePath": "string",
@@ -35,6 +36,10 @@
 | Key | Type | Required | Default | Description |
 |-----|------|----------|---------|-------------|
 | `isDebugMode` | boolean | No | `false` | `true` = visible browser, `false` = headless |
+| `chromeBinaryPath` | string | No | `""` | Explicit Chromium/Chrome binary; empty = auto-discovered. Set on Raspberry Pi (e.g. `/usr/bin/chromium`) |
+| `chromeDriverPath` | string | No | `""` | Explicit `chromedriver` binary; empty = Selenium Manager resolution. Set on Raspberry Pi (e.g. `/usr/lib/chromium/chromedriver`) |
+| `firefoxBinaryPath` | string | No | `""` | Explicit Firefox binary (used when `/usr/bin/geckodriver` exists) |
+| `driverInitializationTimeoutSeconds` | integer | No | `120` (in template; `0` = factory default 120) | How long to wait for the driver service to become ready |
 
 **Computed (not in config):**
 - `IsHeadless` = `!IsDebugMode` (in `DebugSettings` class)

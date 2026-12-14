@@ -54,7 +54,7 @@ These properties **always hold** for the current implementation. They are not co
 | 24 | All Honeygain URLs declared on HoneygainProcessor | Static URL properties |
 | 25 | All selectors declared on HoneygainProcessor | Private static selector properties |
 | 26 | IWebProcessor abstraction used (not Selenium directly) | `HoneygainProcessor` constructor |
-| 27 | SeleniumWebProcessor created with WebDriverInitialiser | `Program.cs` registration |
+| 27 | SeleniumWebProcessor created with WebDriverFactory | `Program.cs` registration |
 
 ### Testing Invariants
 
@@ -78,7 +78,7 @@ These properties **always hold** for the current implementation. They are not co
 | # | Invariant | Evidence |
 |---|-----------|----------|
 | 35 | Self-contained publish includes .NET runtime | `dotnet publish --self-contained` |
-| 36 | Chrome/Chromium required on target machine | `WebDriverInitialiser` dependency |
+| 36 | Chrome/Chromium required on target machine | `WebDriverFactory` dependency |
 | 37 | No CLI arguments accepted | `Main()` declares no parameters |
 
 ## Invariant Violations = Breaking Changes

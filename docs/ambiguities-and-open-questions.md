@@ -126,7 +126,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ### 3. Headless Mode Detection
 
-**Question:** Does `WebDriverInitialiser.InitialiseAvailableWebDriver(isDebugMode)` properly configure headless Chrome when debug mode is disabled?
+**Question:** Does `new WebDriverFactory(debugSettings).Create()` properly configure headless Chrome when debug mode is disabled?
 
 **Concerns:** Some sites detect headless and block. May need `--disable-blink-features=AutomationControlled`.
 
@@ -134,7 +134,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ### 4. Cookie Persistence
 
-**Question:** Does `WebDriverInitialiser` reuse browser profile between runs?
+**Question:** Does `WebDriverFactory` reuse browser profile between runs?
 
 **Impact:** If yes, login session may persist (faster). If no, full login every run.
 
@@ -170,7 +170,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 **Gaps:**
 - `Program.cs` (composition root) — no tests
-- `WebDriverInitialiser` — external dependency
+- `WebDriverFactory` — external dependency
 - `NuciLog` integration — no tests
 - Error paths in `HoneygainProcessor` (only business logic exceptions tested)
 

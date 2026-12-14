@@ -243,12 +243,12 @@ Browser (Chrome/Firefox/Edge)
 ## WebDriver Initialisation
 
 ### Location
-`NuciWeb.Automation.Selenium.WebDriverInitialiser` (external package)
+`WebDriverFactory` (external package)
 
 ### Called From
 `Program.cs`:
 ```csharp
-IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 ```
 
 ### Behaviour
@@ -314,7 +314,7 @@ Uses `It.Is<string>(s => s.Contains(...))` to match selector strings without exa
 Currently hardcoded in `SeleniumWebProcessor`. To make configurable:
 1. Add settings to `DebugSettings` or new `BrowserSettings`
 2. Pass to `SeleniumWebProcessor` via constructor
-3. Update `WebDriverInitialiser` or processor to use timeouts
+3. Update `WebDriverFactory` or processor to use timeouts
 
 ## Invariants
 

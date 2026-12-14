@@ -37,5 +37,31 @@ namespace HoneygainPotOpener.UnitTests.Configuration
 
             Assert.That(settings.IsDebugMode, Is.True);
         }
+
+        [Test]
+        public void GivenDefaultConstructor_WhenCreatingInstance_ThenDriverPathsAreEmpty()
+        {
+            DebugSettings settings = new DebugSettings();
+
+            Assert.That(settings.ChromeBinaryPath, Is.EqualTo(string.Empty));
+            Assert.That(settings.ChromeDriverPath, Is.EqualTo(string.Empty));
+            Assert.That(settings.FirefoxBinaryPath, Is.EqualTo(string.Empty));
+            Assert.That(settings.DriverInitializationTimeoutSeconds, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void GivenInstance_WhenSettingDriverPaths_ThenValuesAreRetrieved()
+        {
+            DebugSettings settings = new DebugSettings
+            {
+                ChromeBinaryPath = "/usr/bin/chromium",
+                ChromeDriverPath = "/usr/lib/chromium/chromedriver",
+                DriverInitializationTimeoutSeconds = 32
+            };
+
+            Assert.That(settings.ChromeBinaryPath, Is.EqualTo("/usr/bin/chromium"));
+            Assert.That(settings.ChromeDriverPath, Is.EqualTo("/usr/lib/chromium/chromedriver"));
+            Assert.That(settings.DriverInitializationTimeoutSeconds, Is.EqualTo(32));
+        }
     }
 }

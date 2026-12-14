@@ -40,7 +40,7 @@ if (!botSettings.HasValidCredentials)
 }
 
 // 3. Initialise WebDriver
-IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 
 // 4. Configure DI
 IServiceProvider serviceProvider = new ServiceCollection()

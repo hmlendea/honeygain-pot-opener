@@ -25,11 +25,11 @@ This application has **no persistent state**. It is a stateless, single-run cons
 
 ### WebDriver Session
 
-- Created at startup via `WebDriverInitialiser.InitialiseAvailableWebDriver(isDebugMode)`
+- Created at startup via `new WebDriverFactory(debugSettings).Create()`
 - Wrapped by `SeleniumWebProcessor`
 - **Ends at `driver.Quit()` in finally block**
 - No session persistence across runs
-- No cookie/file persistence (unless WebDriverInitialiser configures profile)
+- No cookie/file persistence (unless WebDriverFactory configures profile)
 
 ## No Persistent Storage
 

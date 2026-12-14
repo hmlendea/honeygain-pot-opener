@@ -42,17 +42,33 @@ namespace HoneygainPotOpener
                 return;
             }
 
-            IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+            IWebDriver? webDriver = null;
 
             try
             {
+                webDriver = new WebDriverFactory(debugSettings).Create();
+
                 IServiceProvider serviceProvider = BuildServiceProvider(config, botSettings, debugSettings, webDriver);
 
                 RunBot(serviceProvider);
             }
+            catch (AggregateException exception)
+            {
+                Console.Error.WriteLine(
+                    $"Failed to start the web browser driver: {exception.Message}");
+
+                Environment.ExitCode = FailureExitCode;
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine(
+                    $"Failed to start or run the bot: {exception.Message}");
+
+                Environment.ExitCode = FailureExitCode;
+            }
             finally
             {
-                webDriver.Quit();
+                webDriver?.Quit();
             }
         }
 

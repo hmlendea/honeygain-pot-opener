@@ -145,7 +145,7 @@ The `.github/workflows/security.yml` workflow runs `dotnet list package --vulner
 | Firefox | 110+ | Alternative (not tested) |
 | Edge | 110+ | Alternative (not tested) |
 
-**WebDriverInitialiser** (from NuciWeb.Automation.Selenium) auto-discovers installed browser and matching driver.
+**WebDriverFactory** (from NuciWeb.Automation.Selenium) auto-discovers installed browser and matching driver.
 
 ### OS Requirements
 
@@ -177,7 +177,7 @@ services.AddNuciLoggerSettings(config)
 // Web automation
 services.AddSingleton<IWebProcessor>(sp =>
 {
-    IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+    IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
     return new SeleniumWebProcessor(driver);
 });
 

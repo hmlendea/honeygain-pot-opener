@@ -2,7 +2,7 @@
 
 ## Overview
 
-The composition root (`Program.cs`) is the single location where concrete implementations are selected, service lifetimes are defined, and the process lifecycle is managed. It is the only component that references `SeleniumWebProcessor`, `NuciLogger`, and `WebDriverInitialiser` directly.
+The composition root (`Program.cs`) is the single location where concrete implementations are selected, service lifetimes are defined, and the process lifecycle is managed. It is the only component that references `SeleniumWebProcessor`, `NuciLogger`, and `WebDriverFactory` directly.
 
 ## Program.cs Deep Dive
 
@@ -43,7 +43,7 @@ private static void Main()
     }
 
     // 4. Initialise WebDriver BEFORE DI container
-    IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+    IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 
     try
     {
@@ -117,7 +117,7 @@ private static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
 
 #### WebDriver Initialisation Before DI
 ```csharp
-IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 // ... then ServiceCollection
 ```
 - Fails fast if no browser/driver available
