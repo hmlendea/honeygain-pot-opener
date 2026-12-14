@@ -247,30 +247,51 @@ HoneygainPotOpener.exe
 ### GitHub Actions (`.github/workflows/dotnet.yml`)
 
 ```yaml
-name: .NET Build and Test
+name: .NET
 
 on:
   push:
-    branches: [main]
+    branches: [ master ]
   pull_request:
-    branches: [main]
+    branches: [ master ]
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - name: Restore
-        run: dotnet restore HoneygainPotOpener.slnx
-      - name: Build
-        run: dotnet build HoneygainPotOpener.slnx -c Release --no-restore
-      - name: Test
-        run: dotnet test HoneygainPotOpener.slnx -c Release --no-build --verbosity normal
+    - uses: actions/checkout@v7
+
+    - name: Determine the .NET version
+      id: dotnet
+      run: |
+        TARGET_FRAMEWORK="$(sed -n 's|.*<TargetFramework>\(.*\)</TargetFramework>.*|\1|p' HoneygainPotOpener/HoneygainPotOpener.csproj | head -n 1)"
+
+        if [[ -z "${TARGET_FRAMEWORK}" ]]; then
+          echo 'ERROR: Could not determine the target framework from HoneygainPotOpener/HoneygainPotOpener.csproj.' >&2
+          exit 1
+        fi
+
+        DOTNET_VERSION="${TARGET_FRAMEWORK#net}"
+        echo "version=${DOTNET_VERSION}" >> "$GITHUB_OUTPUT"
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: ${{ steps.dotnet.outputs.version }}.x
+
+    - name: Restore dependencies
+      run: dotnet restore
+
+    - name: Build
+      run: dotnet build --no-restore
+
+    - name: Test
+      run: dotnet test --no-build --verbosity normal
 ```
+
+The .NET version is derived from `HoneygainPotOpener/HoneygainPotOpener.csproj` (`10.0.x`).
 
 ### Release Workflow (`.github/workflows/github-release.yml`)
 
