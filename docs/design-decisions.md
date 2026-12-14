@@ -125,7 +125,7 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 ## 8. WebDriver Initialisation Before DI Container
 
-**Decision:** `WebDriverInitialiser.InitialiseAvailableWebDriver()` is called before `ServiceCollection` construction.
+**Decision:** `new WebDriverFactory(debugSettings).Create()` is called before `ServiceCollection` construction.
 
 **Rationale:**
 - WebDriver creation may fail (no browser/driver found) — failing early before DI setup
@@ -137,7 +137,7 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 **Evidence:** `Program.cs`:
 ```csharp
-IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 // ... then ServiceCollection
 ```
 

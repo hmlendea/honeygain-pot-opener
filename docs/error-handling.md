@@ -216,7 +216,7 @@ BotService.Run() completes and returns a failed ExecutionReport
 Program.Main()
     │
     ├─► LoadConfiguration() → invalid JSON → JsonException → CRASH (no logging)
-    ├─► WebDriverInitialiser → no browser → Exception → CRASH (no logging, no driver)
+    ├─► WebDriverFactory → no browser → Exception → CRASH (no logging, no driver)
     ├─► ServiceCollection.BuildServiceProvider() → missing registration → CRASH
     └─► logger = GetService<ILogger>() → NuciLog config error → CRASH
 ```

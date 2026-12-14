@@ -36,7 +36,7 @@ botSettings.HasValidCredentials ?
     ├─► false ──► Console.Error message → ExitCode 1 → return
     │
     ▼
-WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode)
+new WebDriverFactory(debugSettings).Create()
     │
     ├─► Discovers available browser (Chrome/Firefox/Edge)
     ├─► Locates matching WebDriver
@@ -133,9 +133,9 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 ### 2. WebDriver Initialisation
 
-**File:** `Program.Main` → `WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode)`
+**File:** `Program.Main` → `new WebDriverFactory(debugSettings).Create()`
 
-**External:** `NuciWeb.Automation.Selenium.WebDriverInitialiser`
+**External:** `WebDriverFactory`
 
 **Behaviour:**
 - Auto-discovers installed browsers

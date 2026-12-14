@@ -143,7 +143,7 @@ chromium-browser --version
 
 ### Windows
 
-- Chrome or Edge installed (WebDriverInitialiser auto-discovers)
+- Chrome or Edge installed (WebDriverFactory auto-discovers)
 - No additional runtime if self-contained
 
 ### macOS

@@ -59,7 +59,7 @@ The application **does not** include:
 | Achievement reward claim | `HoneygainProcessor.ClaimReward()` | Automatic (skips if not available) |
 | Lucky Pot opening | `HoneygainProcessor.OpenPot()` | Automatic (fails if not available) |
 | Operation logging | `BotService` + `NuciLogger` | `nuciLoggerSettings` in `appsettings.json` |
-| Headless/visible browser | `WebDriverInitialiser` | `debugSettings.isDebugMode` |
+| Headless/visible browser | `WebDriverFactory` | `debugSettings.isDebugMode` |
 
 ## System Context
 
@@ -88,7 +88,7 @@ The application **does not** include:
 - **Target Framework:** .NET 10.0 (`net10.0`)
 - **Runtime:** .NET 10.0 required
 - **Browser:** Any Selenium-compatible browser (Chrome, Firefox, Edge)
-- **WebDriver:** Auto-discovered via `NuciWeb.Automation.Selenium.WebDriverInitialiser`
+- **WebDriver:** Auto-discovered via `WebDriverFactory`
 - **Release Archives:** Linux (arm, arm64, x64), macOS (arm64, x64), Windows (arm64, x64)
 
 ## Related Documentation

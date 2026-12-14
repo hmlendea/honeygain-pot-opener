@@ -29,7 +29,7 @@ Program (composition)
 **Responsibilities:**
 - Loads `appsettings.json` with optional file and change monitoring
 - Binds `BotSettings` and `DebugSettings` once at startup (singleton)
-- Initialises `IWebDriver` via `WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode)`
+- Initialises `IWebDriver` via `new WebDriverFactory(debugSettings).Create()`
 - Registers services in `ServiceCollection`:
   - `BotSettings`, `DebugSettings` — singleton
   - `ILogger` → `NuciLogger` — singleton
@@ -123,7 +123,7 @@ BotSettings { EmailAddress, Password }
 DebugSettings { IsDebugMode }
     │
     ▼ (injected)
-Program ──► IWebDriver (created via WebDriverInitialiser)
+Program ──► IWebDriver (created via WebDriverFactory)
     │
     ▼ (DI registration)
 BotService ◄── IHoneygainProcessor ◄── HoneygainProcessor
@@ -151,7 +151,7 @@ logfile.log (if enabled)
 ```
 1. Process starts
 2. Program.LoadConfiguration() → binds settings
-3. WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode)
+3. new WebDriverFactory(debugSettings).Create()
 4. ServiceCollection registration
 5. logger.Info(Operation.StartUp)
 6. botService.Run()

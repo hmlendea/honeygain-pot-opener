@@ -47,7 +47,7 @@ public sealed class DebugSettings
 
 | Property | Type | Default | Source | Used By |
 |----------|------|---------|--------|---------|
-| `IsDebugMode` | bool | `false` | `appsettings.json:debugSettings.isDebugMode` | `WebDriverInitialiser.InitialiseAvailableWebDriver(isDebugMode)` |
+| `IsDebugMode` | bool | `false` | `appsettings.json:debugSettings.isDebugMode` | `new WebDriverFactory(debugSettings).Create()` |
 | `IsHeadless` | bool (computed) | `true` | Derived | Not consumed by the entry point; available for consumers that prefer the inverted flag |
 
 **Lifecycle:** Same as BotSettings

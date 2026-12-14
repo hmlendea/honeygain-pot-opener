@@ -98,7 +98,7 @@ webProcessor.SetText(Select.ById("password"), settings.Password);
 - Headless mode default (no visible browser)
 
 **Gaps:**
-- Browser profile may persist cookies between runs (depends on WebDriverInitialiser)
+- Browser profile may persist cookies between runs (depends on WebDriverFactory)
 - No explicit profile cleanup
 - Selenium driver downloads not verified
 

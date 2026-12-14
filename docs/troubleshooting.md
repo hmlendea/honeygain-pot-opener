@@ -200,13 +200,37 @@ ls -la appsettings.json logfile.log
 | No display | Use `isDebugMode: false` (headless) — default |
 | Missing libraries | Install: `libgtk-3-0 libnss3 libasound2 libxss1 libgconf-2-4` |
 | Chrome not found | Install `chromium-browser` or `google-chrome-stable` |
-| Sandbox issues | Add `--no-sandbox` (WebDriverInitialiser handles) |
+| Sandbox issues | Add `--no-sandbox` (WebDriverFactory handles) |
+
+### Raspberry Pi / ARM64: driver service timed out
+
+**Symptoms:**
+```
+OpenQA.Selenium.WebDriverException: Timed out waiting for driver service to initialize after 20 seconds.
+Service URL: http://localhost:<port>/
+```
+The `chromedriver` process starts but never becomes ready within the default 20 seconds — on a Raspberry Pi Chromium cold-starts slowly, and the bundled Selenium Manager driver may be the wrong architecture or version.
+
+**Fixes (in order):**
+1. Verify the driver actually runs: `chromedriver --version` (or the bundled driver in the app folder) and `chromium --version` — versions must match.
+2. Pin explicit paths in `appsettings.json` (system `chromium-driver` package recommended on Raspberry Pi OS):
+   ```json
+   "debugSettings": {
+     "isDebugMode": false,
+     "chromeBinaryPath": "/usr/bin/chromium",
+     "chromeDriverPath": "/usr/lib/chromium/chromedriver",
+     "driverInitializationTimeoutSeconds": 120
+   }
+   ```
+   Empty `chromeDriverPath` keeps Selenium Manager resolution; a non-empty value uses that driver directly.
+3. Ensure the service user can execute the driver and write to `/tmp`, and that `/dev/shm` is not tiny (the factory passes `--disable-dev-shm-usage`).
+4. Re-run the unit: `sudo systemctl start honeygain-pot-opener` then `journalctl -u honeygain-pot-opener -n 100`.
 
 ### Windows
 
 | Issue | Solution |
 |-------|----------|
-| WebDriver not found | WebDriverInitialiser auto-downloads |
+| WebDriver not found | WebDriverFactory auto-downloads |
 | Chrome not in PATH | Install Chrome for all users |
 | Antivirus blocks driver | Allow `chromedriver.exe` |
 

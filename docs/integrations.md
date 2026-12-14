@@ -38,7 +38,7 @@
 | **Type** | Browser automation abstraction |
 | **Packages** | `NuciWeb` 4.0.0, `NuciWeb.Automation` 1.0.0, `NuciWeb.Automation.Selenium` 1.0.2 |
 | **Integration** | `IWebProcessor` interface implemented by `SeleniumWebProcessor` |
-| **WebDriver** | Auto-initialised via `WebDriverInitialiser.InitialiseAvailableWebDriver(isDebugMode)` |
+| **WebDriver** | Auto-initialised via `new WebDriverFactory(debugSettings).Create()` |
 | **Browser** | Chrome/Chromium (auto-detected) |
 
 ### Selenium WebDriver
@@ -48,7 +48,7 @@
 | **Type** | Browser automation driver |
 | **Version** | Transitive via NuciWeb.Automation.Selenium |
 | **Browser** | Chrome/Chromium |
-| **Management** | `WebDriverInitialiser` handles driver download/version matching |
+| **Management** | `WebDriverFactory` handles driver download/version matching |
 
 ### Microsoft.Extensions.*
 
@@ -126,7 +126,7 @@ services.AddNuciLoggerSettings(config)
 
 // Web automation
 services.AddSingleton<IWebProcessor>(sp => {
-    IWebDriver webDriver = WebDriverInitialiser.InitialiseAvailableWebDriver(debugSettings.IsDebugMode);
+    IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
     return new SeleniumWebProcessor(driver);
 });
 

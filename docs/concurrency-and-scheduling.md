@@ -107,7 +107,7 @@ Process Exit
 
 ### Browser Profile
 
-- WebDriverInitialiser may reuse or create profile
+- WebDriverFactory may reuse or create profile
 - Concurrent runs → profile corruption / session conflicts
 - **Mitigation:** External scheduler ensures single invocation
 
