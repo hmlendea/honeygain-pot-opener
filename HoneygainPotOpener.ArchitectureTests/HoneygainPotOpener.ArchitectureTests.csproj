@@ -21,6 +21,17 @@
   <ItemGroup>
     <ProjectReference Include="../HoneygainPotOpener/HoneygainPotOpener.csproj" />
     <EmbeddedResource Include="../HoneygainPotOpener/**/*.cs" Exclude="../HoneygainPotOpener/**/obj/**;../HoneygainPotOpener/**/bin/**" LogicalName="ProductionSources/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../HoneygainPotOpener.UnitTests/**/*.cs" Exclude="../HoneygainPotOpener.UnitTests/**/obj/**;../HoneygainPotOpener.UnitTests/**/bin/**" LogicalName="TestSources/UnitTests/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../HoneygainPotOpener.IntegrationTests/**/*.cs" Exclude="../HoneygainPotOpener.IntegrationTests/**/obj/**;../HoneygainPotOpener.IntegrationTests/**/bin/**" LogicalName="TestSources/IntegrationTests/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../HoneygainPotOpener.slnx" LogicalName="ProjectFiles/HoneygainPotOpener.slnx" />
+    <EmbeddedResource Include="../HoneygainPotOpener/HoneygainPotOpener.csproj" LogicalName="ProjectFiles/HoneygainPotOpener.csproj" />
+    <EmbeddedResource Include="../HoneygainPotOpener/appsettings.json" LogicalName="ProjectFiles/appsettings.json" />
+    <EmbeddedResource Include="../HoneygainPotOpener.UnitTests/HoneygainPotOpener.UnitTests.csproj" LogicalName="ProjectFiles/HoneygainPotOpener.UnitTests.csproj" />
+    <EmbeddedResource Include="../HoneygainPotOpener.IntegrationTests/HoneygainPotOpener.IntegrationTests.csproj" LogicalName="ProjectFiles/HoneygainPotOpener.IntegrationTests.csproj" />
+    <EmbeddedResource Include="HoneygainPotOpener.ArchitectureTests.csproj" LogicalName="ProjectFiles/HoneygainPotOpener.ArchitectureTests.csproj" />
   </ItemGroup>
 
 </Project>
