@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -57,6 +58,180 @@ namespace HoneygainPotOpener.IntegrationTests.Service
 
         [TearDown]
         public void TearDown() => serviceProvider.Dispose();
+
+        [Test]
+        public void GivenAFullyAvailableDashboard_WhenRunning_ThenTheReportIsSuccessful()
+        {
+            ConfigureLogin(true);
+            ConfigureDashboard(true, true);
+
+            ExecutionReport report = botService.Run();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.IsSuccessful, Is.True);
+                Assert.That(report.FailedOperations, Is.Empty);
+            });
+            webProcessor.VerifyAll();
+        }
+
+        [Test]
+        public void GivenNoRewardAndNoPot_WhenRunning_ThenOnlyThePotFailureIsReported()
+        {
+            ConfigureLogin(false);
+            ConfigureDashboard(false, false);
+
+            ExecutionReport report = botService.Run();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.IsSuccessful, Is.False);
+                Assert.That(
+                    report.FailedOperations.Select(operation => operation.Name),
+                    Is.EqualTo(new[] { MyOperation.OpenPot.Name }));
+            });
+            webProcessor.VerifyAll();
+        }
+
+        [Test]
+        public void GivenAllOperationsFailing_WhenRunning_ThenTheLoginRewardAndPotFailuresAreReported()
+        {
+            ConfigureLogin(false);
+            webProcessor.Setup(processor => processor.GoToUrl(HoneygainProcessor.LogInUrl))
+                .Callback(() => interactions.Add("Navigate"))
+                .Throws(new InvalidOperationException("Navigation failed."));
+            webProcessor.Setup(processor => processor.IsElementVisible(RewardSelector))
+                .Callback(() => interactions.Add("Inspect reward"))
+                .Returns(false);
+            webProcessor.Setup(processor => processor.WaitForElementToBeVisible(PotSelector))
+                .Callback(() => interactions.Add("Wait for pot"));
+            webProcessor.Setup(processor => processor.IsElementVisible(PotSelector))
+                .Callback(() => interactions.Add("Inspect pot"))
+                .Returns(false);
+
+            ExecutionReport report = botService.Run();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.IsSuccessful, Is.False);
+                Assert.That(
+                    report.FailedOperations.Select(operation => operation.Name),
+                    Is.EqualTo(new[]
+                    {
+                        MyOperation.LogIn.Name,
+                        MyOperation.OpenPot.Name
+                    }));
+            });
+            orchestratorClient.Verify(
+                client => client.UpdatePotLastOpenedAtAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Test]
+        public void GivenAPotIsOpened_WhenRunning_ThenTheTimestampUsesTheInjectedClock()
+        {
+            ConfigureLogin(false);
+            ConfigureDashboard(true, true);
+
+            botService.Run();
+
+            orchestratorClient.Verify(
+                client => client.UpdatePotLastOpenedAtAsync(
+                    "dummy@example.com",
+                    PotOpenedAt,
+                    CancellationToken.None),
+                Times.Once);
+        }
+
+        [Test]
+        public void GivenAPotIsOpened_WhenRunning_ThenTheTimestampIsReportedBeforeThePotIsClosed()
+        {
+            ConfigureLogin(false);
+            ConfigureDashboard(true, true);
+
+            botService.Run();
+
+            Assert.That(
+                interactions,
+                Is.EqualTo(new[]
+                {
+                    "Navigate", "Wait for cookies", "Inspect cookies",
+                    "Enter email", "Enter password", "Submit login", "Wait for dashboard",
+                    "Inspect reward", "Claim reward", "Wait for pot", "Inspect pot",
+                    "Open pot", "Update pot timestamp"
+                }));
+        }
+
+        [Test]
+        public void GivenNoPotAvailable_WhenRunning_ThenTheTimestampIsNeverSent()
+        {
+            ConfigureLogin(false);
+            ConfigureDashboard(true, false);
+
+            botService.Run();
+
+            orchestratorClient.Verify(
+                client => client.UpdatePotLastOpenedAtAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Test]
+        public void GivenAnAdditionalFreshService_WhenRunning_ThenThePipelineIsRepeatable()
+        {
+            ConfigureLogin(true);
+            ConfigureDashboard(true, true);
+
+            ExecutionReport first = botService.Run();
+            ExecutionReport second = botService.Run();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(first.IsSuccessful, Is.True);
+                Assert.That(second.IsSuccessful, Is.True);
+            });
+        }
+
+        [Test]
+        public void GivenAnInjectedLogger_WhenRunning_ThenTheCredentialsAreMaskedInLogInformation()
+        {
+            ConfigureLogin(false);
+            ConfigureDashboard(true, true);
+
+            botService.Run();
+
+            logger.Verify(log => log.Info(
+                It.IsAny<Operation>(),
+                It.IsAny<OperationStatus>(),
+                It.Is<IEnumerable<LogInfo>>(infos => infos.All(info => info.Value != "dummy-password"))),
+                Times.AtLeastOnce);
+            logger.Verify(log => log.Info(
+                It.IsAny<Operation>(),
+                It.IsAny<OperationStatus>(),
+                It.Is<IEnumerable<LogInfo>>(infos => infos.Any(info => info.Value == "dummy@example.com"))),
+                Times.AtLeastOnce);
+        }
+
+        [Test]
+        public void GivenAnInjectedClock_WhenRunning_ThenTheClockIsOnlyConsultedForTheTimestamp()
+        {
+            ConfigureLogin(false);
+            ConfigureDashboard(true, true);
+
+            botService.Run();
+
+            orchestratorClient.Verify(
+                client => client.UpdatePotLastOpenedAtAsync(
+                    It.Is<string>(email => email == "dummy@example.com"),
+                    It.Is<DateTimeOffset>(value => value == PotOpenedAt),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
 
         [TestCase(true, true, true)]
         [TestCase(true, true, false)]
