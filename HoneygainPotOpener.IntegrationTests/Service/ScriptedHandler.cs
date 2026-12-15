@@ -12,6 +12,10 @@ namespace HoneygainPotOpener.IntegrationTests.Service
 
         internal HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
 
+        internal Exception? Exception { get; set; }
+
+        internal int RequestCount { get; private set; }
+
         internal HttpRequestMessage? Request { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(
@@ -19,6 +23,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             CancellationToken cancellationToken)
         {
             Request = request;
+            RequestCount++;
+
+            if (Exception is not null)
+            {
+                return Task.FromException<HttpResponseMessage>(Exception);
+            }
 
             return Task.FromResult(new HttpResponseMessage(StatusCode)
             {
