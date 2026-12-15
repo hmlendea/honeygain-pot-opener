@@ -23,7 +23,7 @@
 ```
 HoneygainPotOpener.UnitTests/
 ├── Configuration/
-│   ├── BotSettingsTests.cs
+│   ├── OrchestratorSettingsTests.cs
 │   └── DebugSettingsTests.cs
 ├── Logging/
 │   ├── MyLogInfoKeyTests.cs
@@ -54,7 +54,7 @@ These are component integration tests, not real-WebDriver or live-dashboard test
 
 ### Configuration Tests
 
-**BotSettingsTests.cs**
+**OrchestratorSettingsTests.cs**
 - `GivenDefaultConstructor_WhenCreatingInstance_ThenPropertiesAreEmpty`
 - Property assignment coverage for `EmailAddress`, `Password`, and combined assignment
 - `GivenCredentials_WhenCheckingValidity_ThenItReflectsCredentialCompleteness` — parameterised over valid, blank, and whitespace combinations
@@ -132,7 +132,7 @@ Examples:
 ```csharp
 // Arrange
 Mock<IWebProcessor> mockWebProcessor = new();
-BotSettings settings = new()
+OrchestratorSettings settings = new()
 {
     EmailAddress = "test@example.com",
     Password = "password123"
@@ -187,7 +187,7 @@ dotnet test --filter "FullyQualifiedName~HoneygainProcessorTests"
 
 - `Program.cs` (composition root, hard to unit test)
 - `MyLogInfoKey.cs`, `MyOperation.cs` (static constants)
-- `BotSettings.cs`, `DebugSettings.cs` (POCOs)
+- `OrchestratorSettings.cs`, `DebugSettings.cs` (POCOs)
 
 ## Test Data
 

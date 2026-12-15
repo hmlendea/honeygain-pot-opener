@@ -22,7 +22,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ### 3. Single Account Only
 
-**Ambiguity:** Architecture supports single `BotSettings` instance.
+**Ambiguity:** Architecture supports single `OrchestratorSettings` instance.
 
 **Questions:**
 - Is multi-account support planned?
@@ -55,7 +55,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ### 6. Password in Memory
 
-**Ambiguity:** Password stored as plain `string` in `BotSettings` singleton.
+**Ambiguity:** Password stored as plain `string` in the retrieved `AccountCredentials` singleton.
 
 **Questions:**
 - Should `SecureString` be used?
@@ -77,7 +77,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ### 8. Configuration Validation
 
-**Resolved for required fields:** `Program.Main` evaluates `BotSettings.HasValidCredentials` after binding and aborts with a diagnostic message and exit code `1` before creating any browser.
+**Resolved for required fields:** `Program.Main` evaluates `OrchestratorSettings.HasValidConfiguration` after binding and aborts with a diagnostic message and exit code `1` before creating any browser.
 
 **Remaining:** Value-specific validation, such as e-mail format or Honeygain account validity, is still detected at the point of use.
 
@@ -118,7 +118,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 **Question:** Should the application support multiple Honeygain accounts in one run?
 
 **Options:**
-- Config array: `botSettings: [{email, password}, ...]`
+- Config array: `orchestratorSettings: [{email, password}, ...]`
 - Separate config files per account
 - Separate process invocations (current)
 

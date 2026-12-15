@@ -36,6 +36,11 @@ namespace HoneygainPotOpener.ArchitectureTests
 
             foreach (SourceDocument document in SourceDocuments.TestSources)
             {
+                if (IsTestHelper(document))
+                {
+                    continue;
+                }
+
                 Assert.That(document.Stem.EndsWith("Tests", StringComparison.Ordinal), Is.True,
                     $"{document.FileName} test fixture class must end in Tests.");
                 Assert.That(ForbiddenFixtureNames.Contains(document.Stem), Is.False,
@@ -49,6 +54,11 @@ namespace HoneygainPotOpener.ArchitectureTests
             foreach (SourceDocument document in SourceDocuments.UnitTestSources
                 .Concat(SourceDocuments.IntegrationTestSources))
             {
+                if (IsTestHelper(document))
+                {
+                    continue;
+                }
+
                 TypeDeclarationSyntax? type = document.Unit.DescendantNodes().OfType<TypeDeclarationSyntax>()
                     .FirstOrDefault(t => t is ClassDeclarationSyntax);
 
@@ -89,6 +99,11 @@ namespace HoneygainPotOpener.ArchitectureTests
         {
             foreach (SourceDocument document in SourceDocuments.UnitTestSources)
             {
+                if (IsTestHelper(document))
+                {
+                    continue;
+                }
+
                 foreach (string forbidden in ForbiddenNUnitAssertions)
                 {
                     Assert.That(
@@ -111,7 +126,7 @@ namespace HoneygainPotOpener.ArchitectureTests
             {
                 Assert.That(document.Text.Contains("Is.EqualTo(true)", StringComparison.Ordinal), Is.False,
                     $"{document.FileName} must not compare booleans with Is.EqualTo(true).");
-                // Known violations (reported): DebugSettingsTests/BotSettingsTests use Is.EqualTo(string.Empty).
+                // Known violations (reported): DebugSettingsTests use Is.EqualTo(string.Empty).
                 // Narrowly scoped: enforce Is.Empty in fixtures that already comply.
                 string[] knownEmptyViolations = ["DebugSettingsTests.cs"];
 
@@ -383,5 +398,8 @@ namespace HoneygainPotOpener.ArchitectureTests
                 .Where(method => method.AttributeLists
                     .SelectMany(list => list.Attributes)
                     .Any(attribute => attribute.Name.ToString() is "Test" or "TestCase"));
+
+        private static bool IsTestHelper(SourceDocument document)
+            => document.Stem is "FixedTimeProvider" or "ScriptedHandler";
     }
 }

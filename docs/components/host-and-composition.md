@@ -9,7 +9,7 @@ The composition root (`Program.cs`) is the single location where concrete implem
 ### Responsibilities
 
 1. **Configuration Loading** — Loads `appsettings.json` with optional file and change monitoring
-2. **Settings Binding** — Binds `BotSettings` and `DebugSettings` once at startup
+2. **Settings Binding** — Binds `OrchestratorSettings` and `DebugSettings` once at startup
 3. **Credential Validation** — Rejects a run with incomplete credentials before creating a browser
 4. **WebDriver Initialisation** — Creates `IWebDriver` before DI container construction
 5. **Service Registration** — Registers all services with explicit lifetimes
@@ -28,13 +28,13 @@ private static void Main()
     IConfiguration config = LoadConfiguration();
 
     // 2. Create and bind settings objects
-    BotSettings botSettings = new();
+    OrchestratorSettings orchestratorSettings = new();
     DebugSettings debugSettings = new();
-    config.Bind(nameof(BotSettings), botSettings);
+    config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
     config.Bind(nameof(DebugSettings), debugSettings);
 
     // 3. Reject incomplete credentials before starting a browser
-    if (!botSettings.HasValidCredentials)
+    if (!orchestratorSettings.HasValidConfiguration)
     {
         Console.Error.WriteLine(
             "The Honeygain account credentials are missing from the configuration.");
@@ -48,7 +48,7 @@ private static void Main()
     try
     {
         IServiceProvider serviceProvider = BuildServiceProvider(
-            config, botSettings, debugSettings, webDriver);
+            config, orchestratorSettings, debugSettings, webDriver);
 
         RunBot(serviceProvider);
     }
@@ -83,11 +83,11 @@ private static void RunBot(IServiceProvider serviceProvider)
 
 private static IServiceProvider BuildServiceProvider(
     IConfiguration config,
-    BotSettings botSettings,
+    OrchestratorSettings orchestratorSettings,
     DebugSettings debugSettings,
     IWebDriver webDriver) => new ServiceCollection()
         .AddNuciLoggerSettings(config)
-        .AddSingleton(botSettings)
+        .AddSingleton(orchestratorSettings)
         .AddSingleton(debugSettings)
         .AddSingleton<ILogger, NuciLogger>()
         .AddSingleton(webDriver)
@@ -105,7 +105,7 @@ private static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
 
 | Service | Lifetime | Rationale |
 |---------|----------|-----------|
-| `BotSettings` | Singleton | Bound once, credentials stable for process |
+| `OrchestratorSettings` | Singleton | Bound once, credentials stable for process |
 | `DebugSettings` | Singleton | Bound once, headless mode fixed for process |
 | `ILogger` → `NuciLogger` | Singleton | Single logger instance, shared context |
 | `IWebDriver` | Singleton | One browser session per process |
@@ -126,7 +126,7 @@ IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 
 #### Configuration Binding Once
 ```csharp
-config.Bind(nameof(BotSettings), botSettings);
+config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
 config.Bind(nameof(DebugSettings), debugSettings);
 ```
 - `reloadOnChange: true` in `AddJsonFile` has no effect on already-bound objects
@@ -147,15 +147,15 @@ Environment.ExitCode = ResolveExitCode(report);
 ```
 - `0` when `ExecutionReport.IsSuccessful` is `true`
 - `1` when an unexpected operation failed or an exception escaped the guard
-- `1` when credentials are incomplete, reported before any browser is created
+- `1` when orchestrator settings are incomplete or account retrieval fails, reported before any browser is created; `0` when the orchestrator responds `404` (nothing left to do)
 
 ### Configuration Structure
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "[[HONEYGAIN_EMAIL_ADDRESS]]",
-    "password": "[[HONEYGAIN_PASSWORD]]"
+  "orchestratorSettings": {
+    "url": "[[HONEYGAIN_ORCHESTRATOR_URL]]",
+    "apiKey": "[[HONEYGAIN_ORCHESTRATOR_API_KEY]]"
   },
   "debugSettings": {
     "isDebugMode": false

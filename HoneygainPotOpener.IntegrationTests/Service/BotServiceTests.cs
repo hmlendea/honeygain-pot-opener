@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Moq;
@@ -34,7 +33,11 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         private static string PotSelector =>
             Select.ByXPath("//span[text()='Open Lucky Pot']/../../..");
 
+        private static readonly DateTimeOffset PotOpenedAt =
+            new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
+
         private Mock<IWebProcessor> webProcessor = null!;
+        private Mock<IOrchestratorClient> orchestratorClient = null!;
         private Mock<ILogger> logger = null!;
         private List<string> interactions = null!;
         private ServiceProvider serviceProvider = null!;
@@ -44,9 +47,10 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         public void SetUp()
         {
             webProcessor = new(MockBehavior.Strict);
+            orchestratorClient = new(MockBehavior.Strict);
             logger = new(MockBehavior.Strict);
             interactions = [];
-            serviceProvider = BuildServiceProvider(webProcessor.Object, logger.Object);
+            serviceProvider = BuildServiceProvider(webProcessor.Object, orchestratorClient.Object, logger.Object);
             botService = serviceProvider.GetRequiredService<IBotService>();
             ConfigureLogging();
         }
@@ -82,6 +86,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             if (hasPot)
             {
                 expectedInteractions.Add("Open pot");
+                expectedInteractions.Add("Update pot timestamp");
             }
 
             botService.Run();
@@ -106,7 +111,8 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 Is.EqualTo(new[]
                 {
                     "Navigate", "Inspect reward", "Claim reward",
-                    "Wait for pot", "Inspect pot", "Open pot"
+                    "Wait for pot", "Inspect pot", "Open pot",
+                    "Update pot timestamp"
                 }));
             VerifyLogging(true, false, false);
             VerifyError(MyOperation.LogIn, exception);
@@ -124,7 +130,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 .Throws(exception);
             List<string> expectedInteractions = BuildLoginInteractions(false);
             expectedInteractions.AddRange(
-                ["Inspect reward", "Claim reward", "Wait for pot", "Inspect pot", "Open pot"]);
+                ["Inspect reward", "Claim reward", "Wait for pot", "Inspect pot", "Open pot", "Update pot timestamp"]);
 
             Assert.That(() => botService.Run(), Throws.Nothing);
             Assert.That(interactions, Is.EqualTo(expectedInteractions));
@@ -153,6 +159,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
 
             Assert.That(() => botService.Run(), Throws.Nothing);
             Assert.That(interactions, Is.EqualTo(expectedInteractions));
+            orchestratorClient.Verify(
+                client => client.UpdatePotLastOpenedAtAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Never);
             VerifyLogging(false, true, true);
             VerifyError(MyOperation.OpenPot, exception);
             webProcessor.VerifyAll();
@@ -206,6 +218,13 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             {
                 webProcessor.Setup(processor => processor.Click(PotSelector))
                     .Callback(() => interactions.Add("Open pot"));
+                orchestratorClient
+                    .Setup(client => client.UpdatePotLastOpenedAtAsync(
+                        "dummy@example.com",
+                        PotOpenedAt,
+                        CancellationToken.None))
+                    .Callback(() => interactions.Add("Update pot timestamp"))
+                    .Returns(Task.CompletedTask);
             }
         }
 
@@ -226,10 +245,22 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         private void VerifyLogging(bool hasLoginFailure, bool hasRewardFailure, bool hasPotFailure)
+            => VerifyLogging(hasLoginFailure, hasRewardFailure, hasPotFailure, false);
+
+        private void VerifyLogging(
+            bool hasLoginFailure,
+            bool hasRewardFailure,
+            bool hasPotFailure,
+            bool hasUpdateFailure)
         {
             VerifyOperationLogging(MyOperation.LogIn, hasLoginFailure);
             VerifyOperationLogging(MyOperation.ClaimReward, hasRewardFailure);
             VerifyOperationLogging(MyOperation.OpenPot, hasPotFailure);
+            VerifyOperationLogging(
+                MyOperation.UpdatePotLastOpenedAt,
+                hasUpdateFailure,
+                !hasPotFailure);
+            VerifyErrorCount(MyOperation.UpdatePotLastOpenedAt, hasUpdateFailure && !hasPotFailure);
 
             logger.Verify(log => log.Warn(
                 It.Is<Operation>(operation => operation.Name == "ClaimReward"),
@@ -242,15 +273,18 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         private void VerifyOperationLogging(Operation operation, bool hasFailure)
+            => VerifyOperationLogging(operation, hasFailure, true);
+
+        private void VerifyOperationLogging(Operation operation, bool hasFailure, bool isExecuted)
         {
             logger.Verify(log => log.Info(
                 It.Is<Operation>(actual => actual.Name == operation.Name),
                 It.Is<OperationStatus>(status => status.Name == "Started"),
-                It.IsAny<IEnumerable<LogInfo>>()), Times.Once);
+                It.IsAny<IEnumerable<LogInfo>>()), Times.Exactly(Convert.ToInt32(isExecuted)));
             logger.Verify(log => log.Info(
                 It.Is<Operation>(actual => actual.Name == operation.Name),
                 It.Is<OperationStatus>(status => status.Name == "Success"),
-                It.IsAny<IEnumerable<LogInfo>>()), Times.Exactly(Convert.ToInt32(!hasFailure)));
+                It.IsAny<IEnumerable<LogInfo>>()), Times.Exactly(Convert.ToInt32(isExecuted && !hasFailure)));
         }
 
         private void VerifyErrorCount(Operation operation, bool hasFailure)
@@ -282,25 +316,16 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             return expectedInteractions;
         }
 
-        private static ServiceProvider BuildServiceProvider(IWebProcessor webProcessor, ILogger logger)
-        {
-            using MemoryStream settingsStream = new(Encoding.UTF8.GetBytes("""
-                {
-                    "BotSettings": {
-                        "EmailAddress": "dummy@example.com",
-                        "Password": "dummy-password"
-                    }
-                }
-                """));
-            using ConfigurationManager configuration = new();
-            configuration.AddJsonStream(settingsStream);
-            BotSettings settings = new();
-            configuration.Bind(nameof(BotSettings), settings);
-
-            return new ServiceCollection()
-                .AddSingleton(settings)
+        private static ServiceProvider BuildServiceProvider(
+            IWebProcessor webProcessor,
+            IOrchestratorClient orchestratorClient,
+            ILogger logger)
+            => new ServiceCollection()
+                .AddSingleton(new AccountCredentials("dummy@example.com", "dummy-password"))
+                .AddSingleton(orchestratorClient)
                 .AddSingleton(webProcessor)
                 .AddSingleton(logger)
+                .AddSingleton<TimeProvider>(new FixedTimeProvider(PotOpenedAt))
                 .AddSingleton<IHoneygainProcessor, HoneygainProcessor>()
                 .AddSingleton<IBotService, BotService>()
                 .BuildServiceProvider(new ServiceProviderOptions
@@ -308,6 +333,29 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                     ValidateOnBuild = true,
                     ValidateScopes = true
                 });
+
+        [Test]
+        public void GivenPotOpened_WhenUpdatingTimestampFails_ThenTheFailureIsLogged()
+        {
+            InvalidOperationException exception = new("The orchestrator is unavailable.");
+            ConfigureLogin(false);
+            ConfigureDashboard(true, true);
+            orchestratorClient
+                .Setup(client => client.UpdatePotLastOpenedAtAsync(
+                    "dummy@example.com",
+                    PotOpenedAt,
+                    CancellationToken.None))
+                .Callback(() => interactions.Add("Update pot timestamp"))
+                .ThrowsAsync(exception);
+            List<string> expectedInteractions = BuildLoginInteractions(false);
+            expectedInteractions.AddRange(
+                ["Inspect reward", "Claim reward", "Wait for pot", "Inspect pot", "Open pot", "Update pot timestamp"]);
+
+            Assert.That(() => botService.Run(), Throws.Nothing);
+            Assert.That(interactions, Is.EqualTo(expectedInteractions));
+            VerifyLogging(false, false, false, true);
+            VerifyError(MyOperation.UpdatePotLastOpenedAt, exception);
+            webProcessor.VerifyAll();
         }
     }
 }

@@ -21,6 +21,21 @@
 
 **Fragility:** High — depends on HTML structure, text content, XPath selectors
 
+### Honeygain Orchestrator
+
+| Aspect | Detail |
+|--------|--------|
+| **Type** | REST API (NuciAPI) |
+| **Base URL** | Configured `orchestratorSettings.url` |
+| **Authentication** | Bearer API key (`orchestratorSettings.apiKey`) |
+| **Endpoints Used** | `GET /Accounts/next-pot`, `PUT /Accounts/{email}/pot-last-opened-at` |
+| **Protocol** | HTTPS |
+| **Client** | `OrchestratorClient` over `NuciAPI.Client`, using an `HttpClient` from `NuciWeb.HTTP` |
+
+**Integration Points:**
+1. Startup, before any WebDriver is created: retrieve the next account to open the pot for. A `404` response means every account already opened its pot today; the process exits with code `0`.
+2. After a successful pot opening: update the account's pot last-opened timestamp.
+
 ### NuciLog / NuciLog.Core
 
 | Aspect | Detail |
@@ -117,7 +132,7 @@ All integrations wired in `Program.cs`:
 
 ```csharp
 // Configuration
-services.AddSingleton(botSettings);
+services.AddSingleton(orchestratorSettings);
 services.AddSingleton(debugSettings);
 
 // Logging

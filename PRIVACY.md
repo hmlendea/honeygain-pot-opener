@@ -36,7 +36,8 @@ The application does not send telemetry, update checks, crash reports, or any ot
 
 ### Data Provided to the Application
 
-- Honeygain account credentials (e-mail address and password) provided by the operator in the local `appsettings.json` configuration file.
+- Honeygain account credentials (e-mail address and password) retrieved from the Honeygain Orchestrator at startup.
+- The Honeygain Orchestrator API key provided by the operator in the local `appsettings.json` configuration file.
 
 ### Data Generated or Collected by the Application
 
@@ -58,7 +59,8 @@ The application processes the data described above for these verified functions:
 
 | Data Category | Storage Location | Retention | Deletion Control |
 |---------------|------------------|-----------|------------------|
-| Honeygain credentials | Local `appsettings.json` in application working directory | Retained until operator modifies or deletes the file | Operator controls file contents and deletion |
+| Honeygain credentials | Retrieved from the Honeygain Orchestrator; retained only in process memory | Process lifetime only | No local persistence |
+| Orchestrator API key | Local `appsettings.json` in application working directory | Retained until operator modifies or deletes the file | Operator controls file contents and deletion |
 | Honeygain e-mail address in logs | Configured NuciLog destinations, default `./logfile.log` in application working directory | No automatic retention policy defined | Operator controls log file retention and can disable file output via `nuciLoggerSettings.isFileOutputEnabled` |
 
 The project maintainers do not store, retain, or delete any operator data. All storage is local to the operator's environment.
@@ -68,20 +70,21 @@ The project maintainers do not store, retain, or delete any operator data. All s
 | Service or integration | Purpose | Data involved | Configuration or documentation |
 |-----------------------|---------|---------------|--------------------------------|
 | Honeygain dashboard | Authenticates, claims achievement reward, opens Lucky Pot | Honeygain account credentials (e-mail address and password) transmitted during login; e-mail address in subsequent requests | https://dashboard.honeygain.com |
+| Honeygain Orchestrator | Retrieves the next account and records its pot opening timestamp | API key transmitted during requests; retrieved account credentials returned in the response | Configured orchestrator URL in `appsettings.json` |
 
 The application has no other built-in external data transfers.
 
 ## ⚙️ User Controls and Requests
 
 The following documented controls are available to the instance operator:
-- Modify or delete credentials in `appsettings.json` — Edit the configuration file directly.
+- Modify or delete the API key in `appsettings.json` — Edit the configuration file directly. Retrieved Honeygain credentials are not stored locally.
 - Disable file-based logging — Set `nuciLoggerSettings.isFileOutputEnabled` to `false` in `appsettings.json`.
 - Change log file path — Set `nuciLoggerSettings.logFilePath` in `appsettings.json`.
 - Change minimum log level — Set `nuciLoggerSettings.minimumLevel` in `appsettings.json`.
 
 ## 🌍 International Transfers
 
-The application transmits Honeygain credentials and e-mail address to the Honeygain dashboard over HTTPS. The geographic location of Honeygain's infrastructure is controlled by Honeygain and not by this application. The instance operator controls the deployment location of the application itself.
+The application transmits the orchestrator API key to the Honeygain Orchestrator over HTTPS and transmits Honeygain credentials and e-mail address to the Honeygain dashboard over HTTPS. The geographic location of Honeygain's infrastructure is controlled by Honeygain and not by this application. The instance operator controls the deployment location of the application itself.
 
 ## 🧒 Children
 
@@ -89,7 +92,7 @@ Honeygain Pot Opener is not directed to children. The application requires a Hon
 
 ## 🛡️ Data Protection and Security
 
-- Credentials are stored in plain text in the local `appsettings.json` file. The operator is responsible for restricting file permissions and never committing genuine credentials to version control.
+- The orchestrator API key is stored in plain text in the local `appsettings.json` file. The operator is responsible for restricting file permissions and never committing genuine API keys to version control. Retrieved Honeygain credentials exist only in process memory.
 - The Honeygain e-mail address appears in operation logs when file output is enabled. The operator can disable file output or restrict log file permissions.
 - No secrets, access tokens, or passwords are logged.
 - The operator is responsible for keeping the application, .NET runtime, browser, and WebDriver updated.

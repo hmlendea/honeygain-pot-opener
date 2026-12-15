@@ -27,7 +27,7 @@
 |-------|-----------|--------|
 | Missing `appsettings.json` | `AddJsonFile(optional: true)` | Accepted; settings remain default (empty strings) |
 | Invalid JSON | `ConfigurationBuilder.Build()` | Exception at startup (unguarded) |
-| Missing required settings | `BotSettings.HasValidCredentials` at startup | Diagnostic message on standard error and exit code 1; no driver is created |
+| Missing required settings | `OrchestratorSettings.HasValidConfiguration` at startup | Diagnostic message on standard error and exit code 1; no driver is created |
 | Type mismatch in JSON | `config.Bind()` | Exception at bind time (unguarded) |
 
 ### 4. Unhandled Exceptions (Program.Main Guard)

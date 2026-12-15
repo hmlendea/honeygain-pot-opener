@@ -40,9 +40,9 @@ chmod 600 appsettings.json
 In `appsettings.json`:
 ```json
 {
-  "botSettings": {
-    "emailAddress": "your@email.com",
-    "password": "your-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "your-api-key"
   }
 }
 ```
@@ -109,7 +109,7 @@ Run tests to verify: `dotnet test`
 
 ### Does it support multiple accounts?
 
-**No.** Single `BotSettings` instance. For multiple accounts, run multiple instances with separate configs.
+**No.** Single `OrchestratorSettings` instance. For multiple accounts, run multiple instances with separate configs.
 
 ## Troubleshooting
 

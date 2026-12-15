@@ -45,7 +45,7 @@ Every log entry includes structured context via `LogInfo` records.
 |-----|------|--------|------------|
 | `Username` | string | `MyLogInfoKey.Username` | All operation logs (LogIn, ClaimReward, OpenPot) |
 
-**Username Value:** `BotSettings.EmailAddress` (configured Honeygain email)
+**Username Value:** `AccountCredentials.EmailAddress` (retrieved Honeygain email)
 
 ### LogInfo Creation
 

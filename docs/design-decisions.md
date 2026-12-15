@@ -90,7 +90,7 @@ logger.Info(Success)
 
 ## 6. Configuration Binding Once at Startup
 
-**Decision:** `BotSettings` and `DebugSettings` are bound once from `appsettings.json` at startup and registered as singletons.
+**Decision:** `OrchestratorSettings` and `DebugSettings` are bound once from `appsettings.json` at startup and registered as singletons.
 
 **Rationale:**
 - Simplifies the application — no runtime configuration reload logic needed
@@ -104,7 +104,7 @@ logger.Info(Success)
 
 **Evidence:** `Program.cs`:
 ```csharp
-config.Bind(nameof(BotSettings), botSettings);
+config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
 config.Bind(nameof(DebugSettings), debugSettings);
 ```
 

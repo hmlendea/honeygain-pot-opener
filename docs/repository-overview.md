@@ -54,7 +54,7 @@ The application **does not** include:
 
 | Capability | Implementation | Configuration |
 |------------|----------------|---------------|
-| Honeygain authentication | `HoneygainProcessor.LogIn()` | `botSettings.emailAddress`, `botSettings.password` |
+| Honeygain authentication | `HoneygainProcessor.LogIn()` | `orchestratorSettings.emailAddress`, `orchestratorSettings.password` |
 | Cookie consent handling | `HoneygainProcessor.AcceptCookiesIfNeeded()` | Automatic (detects and clicks) |
 | Achievement reward claim | `HoneygainProcessor.ClaimReward()` | Automatic (skips if not available) |
 | Lucky Pot opening | `HoneygainProcessor.OpenPot()` | Automatic (fails if not available) |

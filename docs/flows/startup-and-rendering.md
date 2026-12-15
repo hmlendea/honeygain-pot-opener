@@ -25,15 +25,21 @@ LoadConfiguration()
     ├─► Build()
     │
     ▼
-new BotSettings()
+new OrchestratorSettings()
 new DebugSettings()
-config.Bind("BotSettings", botSettings)
+config.Bind("OrchestratorSettings", orchestratorSettings)
 config.Bind("DebugSettings", debugSettings)
     │
     ▼
-botSettings.HasValidCredentials ?
+orchestratorSettings.HasValidConfiguration ?
     │
     ├─► false ──► Console.Error message → ExitCode 1 → return
+    │
+    ▼
+OrchestratorClient.GetNextPotAccountAsync()   (GET /Accounts/next-pot)
+    │
+    ├─► 404 ──► "all accounts already opened their pot today" → ExitCode 0 → return
+    ├─► failure ──► Console.Error message → ExitCode 1 → return
     │
     ▼
 new WebDriverFactory(debugSettings).Create()
@@ -47,12 +53,13 @@ new WebDriverFactory(debugSettings).Create()
 new ServiceCollection()
     │
     ├─► AddNuciLoggerSettings(config)
-    ├─► AddSingleton(botSettings)
+    ├─► AddSingleton(orchestratorSettings)
     ├─► AddSingleton(debugSettings)
     ├─► AddSingleton<ILogger, NuciLogger>()
     ├─► AddSingleton(webDriver)
     ├─► AddTransient<IWebProcessor, SeleniumWebProcessor>()
     ├─► AddSingleton<IHoneygainProcessor, HoneygainProcessor>()
+    ├─► AddSingleton<IOrchestratorClient, OrchestratorClient>()
     ├─► AddSingleton<IBotService, BotService>()
     │
     ▼
@@ -123,13 +130,13 @@ static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
 
 **Bound Objects:**
 ```csharp
-BotSettings botSettings = new();      // { EmailAddress, Password }, both default to string.Empty
+OrchestratorSettings orchestratorSettings = new();      // { Url, ApiKey }, both default to string.Empty
 DebugSettings debugSettings = new();  // { IsDebugMode, IsHeadless }
-config.Bind(nameof(BotSettings), botSettings);
+config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
 config.Bind(nameof(DebugSettings), debugSettings);
 ```
 
-**Startup Validation:** When `botSettings.HasValidCredentials` is `false`, the process writes a diagnostic message to standard error, sets exit code 1, and returns before any browser is created.
+**Startup Validation:** When `orchestratorSettings.HasValidConfiguration` is `false`, the process writes a diagnostic message to standard error, sets exit code 1, and returns before any orchestrator call or browser creation. When the settings are valid, the next account is retrieved from the orchestrator before any WebDriver is created; a `404` response (every account already opened its pot today) exits with code `0` and no browser, and other retrieval failures exit with code `1`.
 
 ### 2. WebDriver Initialisation
 
@@ -159,13 +166,13 @@ config.Bind(nameof(DebugSettings), debugSettings);
 | Registration | Lifetime | Notes |
 |--------------|----------|-------|
 | `AddNuciLoggerSettings(config)` | — | Configures NuciLog from `nuciLoggerSettings` section |
-| `AddSingleton(botSettings)` | Singleton | Already-bound instance |
+| `AddSingleton(orchestratorSettings)` | Singleton | Already-bound instance |
 | `AddSingleton(debugSettings)` | Singleton | Already-bound instance |
 | `AddSingleton<ILogger, NuciLogger>()` | Singleton | NuciLog implementation |
 | `AddSingleton(webDriver)` | Singleton | Pre-created driver instance |
 | `AddTransient<IWebProcessor, SeleniumWebProcessor>()` | Transient | Resolved once, held by singleton processor |
-| `AddSingleton<IHoneygainProcessor, HoneygainProcessor>()` | Singleton | Receives `IWebProcessor` and `BotSettings` |
-| `AddSingleton<IBotService, BotService>()` | Singleton | Receives `IHoneygainProcessor`, `BotSettings`, `ILogger` |
+| `AddSingleton<IHoneygainProcessor, HoneygainProcessor>()` | Singleton | Receives `IWebProcessor` and `OrchestratorSettings` |
+| `AddSingleton<IBotService, BotService>()` | Singleton | Receives `IHoneygainProcessor`, `OrchestratorSettings`, `ILogger` |
 
 **Build:** `BuildServiceProvider()` creates the container.
 
@@ -230,7 +237,7 @@ finally
 **Minimum `appsettings.json`:**
 ```json
 {
-  "botSettings": {
+  "orchestratorSettings": {
     "emailAddress": "user@example.com",
     "password": "actual-password"
   },
@@ -258,12 +265,12 @@ finally
 
 ## Invariants
 
-1. **Credentials validated before WebDriver** — no browser is created for incomplete credentials
+1. **Credentials retrieved before WebDriver** — no browser is created until the orchestrator returns an account; a `404` aborts with exit code `0`
 2. **Settings bound once** — no runtime reload
 3. **Single WebDriver instance** — created once, quit once
 4. **Startup logged before Run()** — `Operation.StartUp` always first log entry
 5. **Driver quit in finally** — guaranteed cleanup for the guarded path
-6. **Exit code set** — `0` on success, `1` on unexpected operation failure, guarded exception, or invalid credentials
+6. **Exit code set** — `0` on success or orchestrator `404` (nothing left to do), `1` on unexpected operation failure, guarded exception, or invalid orchestrator settings
 
 ## Related Documentation
 

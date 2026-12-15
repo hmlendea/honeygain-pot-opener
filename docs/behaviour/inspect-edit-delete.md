@@ -10,11 +10,11 @@ This document describes the configuration binding, settings objects, and runtime
 
 ```csharp
 // Program.cs
-BotSettings botSettings = new();
+OrchestratorSettings orchestratorSettings = new();
 DebugSettings debugSettings = new();
 
 IConfiguration config = LoadConfiguration();
-config.Bind(nameof(BotSettings), botSettings);
+config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
 config.Bind(nameof(DebugSettings), debugSettings);
 ```
 
@@ -25,24 +25,24 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 ### Settings Objects
 
-#### BotSettings
+#### OrchestratorSettings
 
-**File:** `HoneygainPotOpener/Configuration/BotSettings.cs`
+**File:** `HoneygainPotOpener/Configuration/OrchestratorSettings.cs`
 
 ```csharp
-public sealed class BotSettings
+public sealed class OrchestratorSettings
 {
-    public string EmailAddress { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
 
-    public bool HasValidCredentials
-        => !string.IsNullOrWhiteSpace(EmailAddress) && !string.IsNullOrWhiteSpace(Password);
+    public bool HasValidConfiguration
+        => !string.IsNullOrWhiteSpace(Url) && !string.IsNullOrWhiteSpace(ApiKey);
 }
 ```
 
-- **Properties:** `EmailAddress`, `Password` (both non-nullable strings that default to empty), `HasValidCredentials` (computed)
+- **Properties:** `Url`, `ApiKey` (both non-nullable strings that default to empty), `HasValidConfiguration` (computed)
 - **Defaults:** `string.Empty` (initialised)
-- **Validation:** `Program.Main` aborts with exit code 1 when `HasValidCredentials` is `false`
+- **Validation:** `Program.Main` aborts with exit code 1 when `HasValidConfiguration` is `false`
 - **Lifetime:** Singleton (registered as instance)
 
 #### DebugSettings
@@ -69,7 +69,7 @@ public sealed class DebugSettings
 |--------|-----------|
 | `appsettings.json` changes during execution | **Ignored** — bound objects not refreshed |
 | `IConfiguration` reload token | Fires but no consumers listen |
-| `BotSettings`/`DebugSettings` mutation | Possible via reflection but not designed for |
+| `OrchestratorSettings`/`DebugSettings` mutation | Possible via reflection but not designed for |
 | Process restart required | Yes — for any configuration change |
 
 ### Configuration Precedence
@@ -91,7 +91,7 @@ public sealed class DebugSettings
 
 ```json
 {
-  "botSettings": {
+  "orchestratorSettings": {
     "emailAddress": "user@example.com",
     "password": "actual-password"
   }
@@ -102,8 +102,8 @@ public sealed class DebugSettings
 
 **Operator Responsibilities:**
 - Restrict file permissions (`chmod 600 appsettings.json`)
-- Never commit real credentials to version control
-- Use placeholder values in repository (`[[HONEYGAIN_EMAIL_ADDRESS]]`)
+- Never commit a real API key to version control
+- Use placeholder values in repository (`[[HONEYGAIN_ORCHESTRATOR_URL]]`, `[[HONEYGAIN_ORCHESTRATOR_API_KEY]]`)
 
 ## Inspecting Configuration
 
@@ -114,8 +114,8 @@ No automatic logging of configuration values. Only `Operation.StartUp` is logged
 ### Via Debugger
 
 Attach debugger to inspect:
-- `botSettings.EmailAddress`
-- `botSettings.Password`
+- `orchestratorSettings.EmailAddress`
+- `orchestratorSettings.Password`
 - `debugSettings.IsDebugMode`
 - `debugSettings.IsHeadless`
 
@@ -139,8 +139,8 @@ Password **never** appears in logs.
 
 | Section | Key | Type | Required | Description |
 |---------|-----|------|----------|-------------|
-| `botSettings` | `emailAddress` | string | Yes | Honeygain account email |
-| `botSettings` | `password` | string | Yes | Honeygain account password |
+| `orchestratorSettings` | `emailAddress` | string | Yes | Honeygain account email |
+| `orchestratorSettings` | `password` | string | Yes | Honeygain account password |
 | `debugSettings` | `isDebugMode` | bool | No | `true` = visible browser, `false` = headless |
 | `nuciLoggerSettings` | `logFilePath` | string | No | Log file path (default `./logfile.log`) |
 | `nuciLoggerSettings` | `minimumLevel` | string | No | `Debug`, `Info`, `Warning`, `Error`, `Fatal` |
@@ -177,7 +177,7 @@ Password **never** appears in logs.
 Set to empty strings or placeholders:
 ```json
 {
-  "botSettings": {
+  "orchestratorSettings": {
     "emailAddress": "",
     "password": ""
   }
@@ -198,7 +198,7 @@ Delete `appsettings.json` from working directory.
 
 **File:** `HoneygainPotOpener.UnitTests/Configuration/`
 
-- `BotSettingsTests.cs` — verifies property assignment
+- `OrchestratorSettingsTests.cs` — verifies property assignment
 - `DebugSettingsTests.cs` — verifies `IsHeadless` computation
 
 ### Integration Testing
@@ -216,7 +216,7 @@ No automated integration tests for configuration loading. Manual verification:
 | Add environment variable support | `Program.cs` → `AddEnvironmentVariables()` | Precedence: env vars override JSON |
 | Add command-line args | `Program.cs` → `AddCommandLine(args)` | Parse before config bind |
 | Add secret vault | `Program.cs` → custom provider | Requires additional NuGet packages |
-| Add validation | `BotSettings`/`DebugSettings` constructors or `IValidatableObject` | Fail fast at startup |
+| Add validation | `OrchestratorSettings`/`DebugSettings` constructors or `IValidatableObject` | Fail fast at startup |
 | Enable reload | Use `IOptionsMonitor<T>` instead of direct bind | Requires DI changes; consumers must inject `IOptionsMonitor` |
 
 ## Invariants

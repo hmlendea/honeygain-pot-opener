@@ -14,24 +14,24 @@ No database, no file storage (except logs), no cache, no local state.
 
 ### Configuration Objects (Bound at Startup)
 
-#### BotSettings
+#### OrchestratorSettings
 
 ```csharp
-public sealed class BotSettings
+public sealed class OrchestratorSettings
 {
-    public string EmailAddress { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
 
-    public bool HasValidCredentials
-        => !string.IsNullOrWhiteSpace(EmailAddress) && !string.IsNullOrWhiteSpace(Password);
+    public bool HasValidConfiguration
+        => !string.IsNullOrWhiteSpace(Url) && !string.IsNullOrWhiteSpace(ApiKey);
 }
 ```
 
 | Property | Type | Default | Source | Used By |
 |----------|------|---------|--------|---------|
-| `EmailAddress` | string | `string.Empty` | `appsettings.json:botSettings.emailAddress` | `HoneygainProcessor.LogIn()` |
-| `Password` | string | `string.Empty` | `appsettings.json:botSettings.password` | `HoneygainProcessor.LogIn()` |
-| `HasValidCredentials` | bool (computed) | Derived | `Program.Main` startup validation |
+| `Url` | string | `string.Empty` | `appsettings.json:orchestratorSettings.url` | `OrchestratorClient` |
+| `ApiKey` | string | `string.Empty` | `appsettings.json:orchestratorSettings.apiKey` | `OrchestratorClient` |
+| `HasValidConfiguration` | bool (computed) | Derived | `Program.Main` startup validation |
 
 **Lifecycle:** Created → Bound → Registered as singleton → Injected → Process exit
 
@@ -50,7 +50,7 @@ public sealed class DebugSettings
 | `IsDebugMode` | bool | `false` | `appsettings.json:debugSettings.isDebugMode` | `new WebDriverFactory(debugSettings).Create()` |
 | `IsHeadless` | bool (computed) | `true` | Derived | Not consumed by the entry point; available for consumers that prefer the inverted flag |
 
-**Lifecycle:** Same as BotSettings
+**Lifecycle:** Same as OrchestratorSettings
 
 ### Logging Extensions (Static)
 
@@ -158,7 +158,7 @@ private static string OpenPotButtonSelector => Select.ByXPath("//span[text()='Op
 
 | Key | Type | Value Source | Present In |
 |-----|------|--------------|------------|
-| `Username` | string | `BotSettings.EmailAddress` | All operation logs |
+| `Username` | string | `AccountCredentials.EmailAddress` | All operation logs |
 
 ## No Persistent State
 
@@ -179,7 +179,7 @@ appsettings.json
        ▼
 ConfigurationBuilder.Bind()
        │
-       ├─► BotSettings (EmailAddress, Password)
+       ├─► AccountCredentials (EmailAddress, Password)
        └─► DebugSettings (IsDebugMode)
               │
               ▼
@@ -207,7 +207,7 @@ ConfigurationBuilder.Bind()
 ### Current: Startup Credential Check
 
 - No data annotations and no `IValidatableObject`
-- `BotSettings.HasValidCredentials` is evaluated in `Program.Main` before a browser is created
+- `OrchestratorSettings.HasValidConfiguration` is evaluated in `Program.Main` before the orchestrator call and before a browser is created; retrieved credentials are held in `AccountCredentials`
 - Value-specific validation (for example, address format) still occurs at the point of use
 
 ### Validation
@@ -224,7 +224,7 @@ ConfigurationBuilder.Bind()
 
 ```json
 {
-  "botSettings": {
+  "orchestratorSettings": {
     "emailAddress": "string",
     "password": "string"
   },

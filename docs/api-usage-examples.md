@@ -26,13 +26,13 @@ IConfiguration config = new ConfigurationBuilder()
     .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
     .Build();
 
-BotSettings botSettings = new();
+OrchestratorSettings orchestratorSettings = new();
 DebugSettings debugSettings = new();
-config.Bind(nameof(BotSettings), botSettings);
+config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
 config.Bind(nameof(DebugSettings), debugSettings);
 
 // 2. Reject incomplete credentials before creating a browser
-if (!botSettings.HasValidCredentials)
+if (!orchestratorSettings.HasValidConfiguration)
 {
     Console.Error.WriteLine("The Honeygain account credentials are missing from the configuration.");
     Environment.ExitCode = 1;
@@ -45,7 +45,7 @@ IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 // 4. Configure DI
 IServiceProvider serviceProvider = new ServiceCollection()
     .AddNuciLoggerSettings(config)
-    .AddSingleton(botSettings)
+    .AddSingleton(orchestratorSettings)
     .AddSingleton(debugSettings)
     .AddSingleton<ILogger, NuciLogger>()
     .AddSingleton(webDriver)
@@ -86,8 +86,8 @@ finally
 ### Using IHoneygainProcessor Directly
 
 ```csharp
-// Requires: IWebProcessor, BotSettings
-HoneygainProcessor processor = new(webProcessor, botSettings);
+// Requires: IWebProcessor, OrchestratorSettings
+HoneygainProcessor processor = new(webProcessor, orchestratorSettings);
 
 // Log in
 processor.LogIn();
@@ -126,7 +126,7 @@ webProcessor.Quit();
 
 ```csharp
 Mock<IWebProcessor> mockWebProcessor = new();
-BotSettings settings = new()
+OrchestratorSettings settings = new()
 {
     EmailAddress = "test@example.com",
     Password = "password123"
@@ -157,13 +157,13 @@ mockWebProcessor.VerifyNoOtherCalls();
 ```csharp
 Mock<IHoneygainProcessor> mockProcessor = new();
 Mock<ILogger> mockLogger = new();
-BotSettings botSettings = new()
+OrchestratorSettings orchestratorSettings = new()
 {
     EmailAddress = "test@example.com",
     Password = "password123"
 };
 
-BotService botService = new(mockProcessor.Object, botSettings, mockLogger.Object);
+BotService botService = new(mockProcessor.Object, orchestratorSettings, mockLogger.Object);
 
 // Execute
 ExecutionReport report = botService.Run();
@@ -180,12 +180,12 @@ Assert.That(report.IsSuccessful, Is.True);
 ### Reading Settings
 
 ```csharp
-// In any service with BotSettings injected
+// In any service with OrchestratorSettings injected
 public class MyService
 {
-    private readonly BotSettings _settings;
+    private readonly OrchestratorSettings _settings;
 
-    public MyService(BotSettings settings)
+    public MyService(OrchestratorSettings settings)
     {
         _settings = settings;
     }
@@ -311,16 +311,11 @@ spec:
           - name: honeygain-pot-opener
             image: your-registry/honeygain-pot-opener:latest
             env:
-            - name: HONEYGAIN_EMAIL
+            - name: ORCHESTRATOR_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: honeygain-secrets
-                  key: email
-            - name: HONEYGAIN_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: honeygain-secrets
-                  key: password
+                  key: api-key
             volumeMounts:
             - name: config
               mountPath: /app/appsettings.json

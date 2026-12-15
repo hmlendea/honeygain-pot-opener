@@ -6,9 +6,9 @@
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "string",
-    "password": "string"
+  "orchestratorSettings": {
+    "url": "string",
+    "apiKey": "string"
   },
   "debugSettings": {
     "isDebugMode": "boolean",
@@ -24,12 +24,12 @@
 
 ### Section Details
 
-#### botSettings
+#### orchestratorSettings
 
 | Key | Type | Required | Default | Description |
 |-----|------|----------|---------|-------------|
-| `emailAddress` | string | Yes | `string.Empty` | Honeygain account email |
-| `password` | string | Yes | `string.Empty` | Honeygain account password |
+| `url` | string | Yes | `string.Empty` | Base URL of the Honeygain Orchestrator service |
+| `apiKey` | string | Yes | `string.Empty` | API key used to authenticate with the Honeygain Orchestrator |
 
 #### debugSettings
 
@@ -96,10 +96,10 @@ If multiple sources were added, typical precedence (highest first):
 ### One-Time Binding at Startup
 
 ```csharp
-BotSettings botSettings = new();
+OrchestratorSettings orchestratorSettings = new();
 DebugSettings debugSettings = new();
 
-config.Bind(nameof(BotSettings), botSettings);
+config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
 config.Bind(nameof(DebugSettings), debugSettings);
 ```
 
@@ -120,29 +120,30 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 ## Validation
 
-### Current: Startup Credential Check
+### Current: Startup Orchestrator Settings Check
 
 - No data annotations on settings classes and no `IValidatableObject` implementation
-- `BotSettings.HasValidCredentials` reports whether both credentials are non-blank
-- `Program.Main` evaluates the check after binding and before creating a browser
-- Incomplete credentials produce a diagnostic message on standard error, exit code 1, and no browser session
-- Other value-specific failures (for example, a malformed address or incorrect password) still surface at the point of use
+- `OrchestratorSettings.HasValidConfiguration` reports whether both the URL and API key are non-blank
+- `Program.Main` evaluates the check after binding, then retrieves the next account from the orchestrator, and only then creates a browser
+- Incomplete orchestrator settings produce a diagnostic message on standard error, exit code 1, and no orchestrator call or browser session
+- An orchestrator `404` response means that every account already opened its pot today: the process exits with code 0 and no browser is created
+- Other value-specific failures (for example, an invalid API key or retrieved credentials) still surface at the point of use
 
 ### Further Validation (Future)
 
 ```csharp
 // Option 1: IValidatableObject
-public sealed class BotSettings : IValidatableObject
+public sealed class OrchestratorSettings : IValidatableObject
 {
-    public string EmailAddress { get; set; }
-    public string Password { get; set; }
+    public string Url { get; set; }
+    public string ApiKey { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
-        if (string.IsNullOrWhiteSpace(EmailAddress))
-            yield return new ValidationResult("EmailAddress is required", [nameof(EmailAddress)]);
-        if (string.IsNullOrWhiteSpace(Password))
-            yield return new ValidationResult("Password is required", [nameof(Password)]);
+        if (string.IsNullOrWhiteSpace(Url))
+            yield return new ValidationResult("Url is required", [nameof(Url)]);
+        if (string.IsNullOrWhiteSpace(ApiKey))
+            yield return new ValidationResult("ApiKey is required", [nameof(ApiKey)]);
     }
 }
 ```
@@ -157,7 +158,7 @@ public sealed class BotSettings : IValidatableObject
 ```
 
 **But:**
-- `BotSettings` and `DebugSettings` are bound to **plain objects**
+- `OrchestratorSettings` and `DebugSettings` are bound to **plain objects**
 - No `IOptionsMonitor<T>` registration
 - No change callbacks registered
 - **Changes to file during execution are ignored**
@@ -166,13 +167,13 @@ public sealed class BotSettings : IValidatableObject
 
 ```csharp
 // In Program.cs
-services.AddOptions<BotSettings>()
-    .Bind(config.GetSection("botSettings"))
+services.AddOptions<OrchestratorSettings>()
+    .Bind(config.GetSection("orchestratorSettings"))
     .ValidateDataAnnotations();
 
 // In consumer
 public class BotService(
-    IOptionsMonitor<BotSettings> settingsMonitor,
+    IOptionsMonitor<OrchestratorSettings> settingsMonitor,
     ...)
 {
     // settingsMonitor.CurrentValue reflects latest config
@@ -186,9 +187,9 @@ public class BotService(
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "user@example.com",
-    "password": "actual-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "actual-api-key"
   }
 }
 ```
@@ -199,15 +200,15 @@ public class BotService(
 |------|------------|
 | Accidental commit | `.gitignore` should exclude `appsettings.json` (but doesn't — uses placeholders) |
 | File permissions | Operator must `chmod 600` |
-| Log exposure | Password never logged (only email) |
-| Memory dump | Credentials in managed heap |
+| Log exposure | API key and retrieved password never logged (only email) |
+| Memory dump | API key and retrieved credentials in managed heap |
 
 ### Operator Responsibilities
 
-1. Use placeholder values in repository: `[[HONEYGAIN_EMAIL_ADDRESS]]`
+1. Use placeholder values in repository: `[[HONEYGAIN_ORCHESTRATOR_URL]]`, `[[HONEYGAIN_ORCHESTRATOR_API_KEY]]`
 2. Replace with real values in deployment
 3. Restrict file permissions: `chmod 600 appsettings.json`
-4. Never commit real credentials
+4. Never commit a real API key
 
 ### Future Improvements
 
@@ -225,9 +226,9 @@ public class BotService(
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "user@example.com",
-    "password": "secure-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "secure-api-key"
   },
   "debugSettings": {
     "isDebugMode": false
@@ -244,9 +245,9 @@ public class BotService(
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "user@example.com",
-    "password": "secure-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "secure-api-key"
   },
   "debugSettings": {
     "isDebugMode": true
@@ -263,9 +264,9 @@ public class BotService(
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "user@example.com",
-    "password": "secure-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "secure-api-key"
   },
   "debugSettings": {
     "isDebugMode": false

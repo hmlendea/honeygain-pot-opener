@@ -22,7 +22,7 @@ public interface IBotService
 ```csharp
 public sealed class BotService(
     IHoneygainProcessor processor,
-    BotSettings settings,
+    OrchestratorSettings settings,
     ILogger logger) : IBotService
 {
     public ExecutionReport Run()
@@ -150,7 +150,7 @@ OpenPot executes
 | Dependency | Type | Purpose |
 |------------|------|---------|
 | `IHoneygainProcessor` | Injected (singleton) | Executes Honeygain operations |
-| `BotSettings` | Injected (singleton) | Provides `EmailAddress` for log context |
+| `AccountCredentials` | Injected (singleton) | Provides `EmailAddress` for log context |
 | `ILogger` | Injected (singleton) | Emits structured log events |
 
 ### Testing

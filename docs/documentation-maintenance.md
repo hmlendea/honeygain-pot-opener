@@ -87,7 +87,7 @@ Update documentation when:
 ### Markdown Conventions
 
 - **Headings:** Sentence case (`## Configuration schema`, not `## CONFIGURATION SCHEMA`)
-- **Code symbols:** Backticks (`BotSettings`, `IWebProcessor`, `appsettings.json`)
+- **Code symbols:** Backticks (`OrchestratorSettings`, `IWebProcessor`, `appsettings.json`)
 - **File paths:** Relative, backticked (`docs/configuration.md`)
 - **Links:** Relative, lowercase (`./configuration.md`)
 - **Tables:** For structured data (config keys, error types, etc.)

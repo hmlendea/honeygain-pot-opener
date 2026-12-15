@@ -38,7 +38,7 @@ public interface IHoneygainProcessor
 ```csharp
 public sealed class HoneygainProcessor(
     IWebProcessor webProcessor,
-    BotSettings settings) : IHoneygainProcessor
+    OrchestratorSettings settings) : IHoneygainProcessor
 ```
 
 ### URL Properties
@@ -183,7 +183,7 @@ private void AcceptCookiesIfNeeded()
 | Dependency | Type | Purpose |
 |------------|------|---------|
 | `IWebProcessor` | Injected (transient, retained) | Generic browser operations |
-| `BotSettings` | Injected (singleton) | Credentials for login |
+| `OrchestratorSettings` | Injected (singleton) | Credentials for login |
 
 ## IWebProcessor (NuciWeb.Automation)
 
@@ -285,7 +285,7 @@ IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
 ```csharp
 mockWebProcessor.Verify(wp => wp.SetText(
     It.Is<string>(s => s.Contains("email")),
-    botSettings.EmailAddress), Times.Once);
+    orchestratorSettings.EmailAddress), Times.Once);
 ```
 
 Uses `It.Is<string>(s => s.Contains(...))` to match selector strings without exact XPath/ID coupling.

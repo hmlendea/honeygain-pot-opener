@@ -25,7 +25,7 @@ These properties **always hold** for the current implementation. They are not co
 | 10 | No configuration reload during execution | No `IOptionsMonitor`, no change callbacks |
 | 11 | Missing config section → properties remain default (`string.Empty`/`false`) | `ConfigurationBinder` behaviour and property initialisers |
 | 12 | `DebugSettings.IsHeadless = !IsDebugMode` (computed, not stored) | `DebugSettings` class |
-| 13 | Incomplete credentials abort before any browser is created | `BotSettings.HasValidCredentials` in `Program.Main` |
+| 13 | Incomplete credentials abort before any browser is created | `OrchestratorSettings.HasValidConfiguration` in `Program.Main` |
 
 ### Logging Invariants
 
@@ -42,10 +42,10 @@ These properties **always hold** for the current implementation. They are not co
 
 | # | Invariant | Evidence |
 |---|-----------|----------|
-| 20 | Credentials only in memory during execution | `BotSettings` singleton, process exit clears |
+| 20 | Credentials only in memory during execution | `OrchestratorSettings` singleton, process exit clears |
 | 21 | No credential persistence | No file write, no database, no cache |
 | 22 | Browser session ends on Quit() | `driver.Quit()` in finally |
-| 23 | Single account per process | Single `BotSettings` instance |
+| 23 | Single account per process | Single `OrchestratorSettings` instance |
 
 ### Integration Invariants
 
@@ -105,7 +105,7 @@ Check for:
 - Async/await introduction
 - Config reload mechanisms
 - Password in logging calls
-- Multiple `BotSettings` instances
+- Multiple `OrchestratorSettings` instances
 - Direct Selenium usage in `HoneygainProcessor`
 - Success logged for an operation that already logged `Failure`
 

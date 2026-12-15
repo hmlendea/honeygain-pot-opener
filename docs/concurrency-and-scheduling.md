@@ -15,7 +15,7 @@ The application is **strictly single-threaded**:
 
 | Aspect | Status |
 |--------|--------|
-| Multiple accounts | Not supported (single `BotSettings`) |
+| Multiple accounts | Not supported (single `OrchestratorSettings`) |
 | Parallel operations | Not supported (sequential: LogIn → ClaimReward → OpenPot) |
 | Background tasks | None |
 | Timer-based triggers | None (external scheduler only) |
@@ -24,7 +24,7 @@ The application is **strictly single-threaded**:
 
 | Component | Thread-Safe | Notes |
 |-----------|-------------|-------|
-| `BotSettings` | Yes (immutable after init) | Singleton, no mutation |
+| `OrchestratorSettings` | Yes (immutable after init) | Singleton, no mutation |
 | `DebugSettings` | Yes (immutable after init) | Singleton, no mutation |
 | `ILogger` (NuciLog) | Yes | NuciLog guarantees thread safety |
 | `IWebProcessor` (Selenium) | **No** | WebDriver is not thread-safe; single instance |
@@ -125,7 +125,7 @@ Process Exit
 
 **Not supported.** Would require:
 
-1. Multiple `BotSettings` instances (config array)
+1. Multiple `OrchestratorSettings` instances (config array)
 2. Multiple `IWebProcessor` / WebDriver instances
 3. Parallel `BotService` execution
 4. Separate log correlation per account

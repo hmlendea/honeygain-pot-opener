@@ -167,7 +167,7 @@ The `.github/workflows/security.yml` workflow runs `dotnet list package --vulner
 var services = new ServiceCollection();
 
 // Configuration
-services.AddSingleton(botSettings);
+services.AddSingleton(orchestratorSettings);
 services.AddSingleton(debugSettings);
 
 // Logging
@@ -192,7 +192,7 @@ services.AddSingleton<IBotService, BotService>();
 
 | Service | Lifetime | Reason |
 |---------|----------|--------|
-| `BotSettings` | Singleton | Immutable after startup |
+| `OrchestratorSettings` | Singleton | Immutable after startup |
 | `DebugSettings` | Singleton | Immutable after startup |
 | `ILogger` | Singleton | NuciLog logger is thread-safe |
 | `IWebProcessor` | Singleton | Wraps single WebDriver instance |

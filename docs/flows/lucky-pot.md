@@ -113,6 +113,13 @@ webProcessor.Click(openPotButtonSelector);
 - **No ID/class fallback** — purely text and structure based
 - **Dynamic availability** — button only appears when pot is available (daily)
 
+### 5. Update the pot opening timestamp in the orchestrator
+
+Only after the pot was successfully opened, `BotService` invokes the
+`UpdatePotLastOpenedAt` operation, which calls
+`PUT /Accounts/{email}/pot-last-opened-at` on the Honeygain Orchestrator with
+the current UTC timestamp. If `OpenPot` failed, the orchestrator is not updated.
+
 ## Error Handling
 
 ### In HoneygainProcessor.OpenPot()
