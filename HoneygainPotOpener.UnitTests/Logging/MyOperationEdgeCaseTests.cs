@@ -13,13 +13,14 @@ namespace HoneygainPotOpener.UnitTests.Logging
     [TestFixture]
     public sealed class MyOperationEdgeCaseTests
     {
-        private static readonly string[] ExpectedNames = ["ClaimReward", "LogIn", "OpenPot", "UpdatePotLastOpenedAt"];
+        private static readonly string[] ExpectedNames = ["ClaimReward", "LogIn", "OpenPot", "RetrieveCredentials", "UpdatePotLastOpenedAt"];
 
         private static IEnumerable<Operation> AllOperations()
         {
             yield return MyOperation.ClaimReward;
             yield return MyOperation.LogIn;
             yield return MyOperation.OpenPot;
+            yield return MyOperation.RetrieveCredentials;
             yield return MyOperation.UpdatePotLastOpenedAt;
         }
 
@@ -41,6 +42,7 @@ namespace HoneygainPotOpener.UnitTests.Logging
                     "ClaimReward" => MyOperation.ClaimReward,
                     "LogIn" => MyOperation.LogIn,
                     "OpenPot" => MyOperation.OpenPot,
+                    "RetrieveCredentials" => MyOperation.RetrieveCredentials,
                     _ => MyOperation.UpdatePotLastOpenedAt
                 };
 
@@ -61,6 +63,7 @@ namespace HoneygainPotOpener.UnitTests.Logging
                 Assert.That(MyOperation.LogIn.Equals(MyOperation.ClaimReward), Is.False);
                 Assert.That(MyOperation.LogIn.Equals(MyOperation.OpenPot), Is.False);
                 Assert.That(MyOperation.ClaimReward.Equals(MyOperation.UpdatePotLastOpenedAt), Is.False);
+                Assert.That(MyOperation.LogIn.Equals(MyOperation.RetrieveCredentials), Is.False);
             });
         }
 

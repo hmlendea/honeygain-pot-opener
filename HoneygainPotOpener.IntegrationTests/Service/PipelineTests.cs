@@ -93,6 +93,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             handler.StatusCode = HttpStatusCode.NotFound;
             handler.Body = "{ \"success\": false, \"message\": \"The requested resource was not found.\", \"code\": \"NOT_FOUND\" }";
+            ConfigureLogging();
             serviceProvider = BuildServiceProvider(new AccountCredentials("dummy@example.com", "dummy-password"), httpClient, webProcessor.Object, logger.Object);
 
             AccountCredentials? credentials =
@@ -248,6 +249,10 @@ namespace HoneygainPotOpener.IntegrationTests.Service
 
         private void ConfigureLogging()
         {
+            logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>()));
+            logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<string>()));
             logger.Setup(log => log.Info(
                 It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()));
             logger.Setup(log => log.Warn(
