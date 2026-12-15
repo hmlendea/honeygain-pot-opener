@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using NuciLog;
+using NuciLog.Configuration;
 using NuciLog.Core;
 
 using NuciWeb.Automation;
@@ -45,13 +46,17 @@ namespace HoneygainPotOpener
                 return;
             }
 
+            NuciLoggerSettings loggerSettings = new();
+            config.GetSection("nuciLoggerSettings").Bind(loggerSettings);
+
             HttpClient httpClient = HttpClientCreator.Create();
 
             try
             {
                 IOrchestratorClient orchestratorClient = new OrchestratorClient(
                     orchestratorSettings,
-                    httpClient);
+                    httpClient,
+                    new NuciLogger(loggerSettings));
 
                 AccountCredentials? credentials = orchestratorClient
                     .GetNextPotAccountAsync(CancellationToken.None)
@@ -80,6 +85,7 @@ namespace HoneygainPotOpener
                         debugSettings,
                         credentials,
                         httpClient,
+                        loggerSettings,
                         webDriver);
 
                     RunBot(serviceProvider);
@@ -170,10 +176,12 @@ namespace HoneygainPotOpener
             DebugSettings debugSettings,
             AccountCredentials credentials,
             HttpClient httpClient,
+            NuciLoggerSettings loggerSettings,
             IWebDriver webDriver) => new ServiceCollection()
                 .AddNuciLoggerSettings(config)
                 .AddSingleton(orchestratorSettings)
                 .AddSingleton(debugSettings)
+                .AddSingleton(loggerSettings)
                 .AddSingleton(credentials)
                 .AddSingleton(httpClient)
                 .AddSingleton<ILogger, NuciLogger>()
@@ -181,7 +189,7 @@ namespace HoneygainPotOpener
                 .AddTransient<IWebProcessor, SeleniumWebProcessor>()
                 .AddSingleton<IHoneygainProcessor, HoneygainProcessor>()
                 .AddSingleton<IOrchestratorClient, OrchestratorClient>()
-                .AddSingleton<TimeProvider>(TimeProvider.System)
+                .AddSingleton(TimeProvider.System)
                 .AddSingleton<IBotService, BotService>()
                 .BuildServiceProvider();
 

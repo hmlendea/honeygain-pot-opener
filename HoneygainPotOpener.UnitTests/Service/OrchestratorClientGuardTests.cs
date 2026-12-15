@@ -1,7 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+
+using Moq;
+
+using NuciLog.Core;
 
 using NUnit.Framework;
 
@@ -17,16 +22,30 @@ namespace HoneygainPotOpener.UnitTests.Service
     {
         private static readonly DateTimeOffset PotOpenedAt = new(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
 
+        private static readonly Mock<ILogger> Logger = new(MockBehavior.Strict);
+
         private HttpClient httpClient = null!;
 
         [SetUp]
-        public void SetUp() => httpClient = new HttpClient(new StubHandler());
+        public void SetUp()
+        {
+            Logger.Reset();
+            Logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>()));
+            Logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()));
+            Logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<string>()));
+            Logger.Setup(log => log.Error(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>()));
+            httpClient = new HttpClient(new StubHandler());
+        }
 
         [TearDown]
         public void TearDown() => httpClient.Dispose();
 
         private static OrchestratorClient CreateClient(HttpClient httpClient, string? url, string? apiKey)
-            => new(new OrchestratorSettings { Url = url!, ApiKey = apiKey! }, httpClient);
+            => new(new OrchestratorSettings { Url = url!, ApiKey = apiKey! }, httpClient, Logger.Object);
 
         private static CancellationToken CancelledToken()
         {
@@ -111,7 +130,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [Test]
         public async Task GivenNullHttpClient_WhenGettingNextPot_ThenArgumentNullForHttpClient()
         {
-            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!);
+            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!, Logger.Object);
 
             ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
 
@@ -121,7 +140,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [Test]
         public async Task GivenNullHttpClientAndCancelledToken_WhenGettingNextPot_ThenHttpClientGuardWins()
         {
-            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!);
+            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!, Logger.Object);
 
             Assert.That(async () => await client.GetNextPotAccountAsync(CancelledToken()), Throws.TypeOf<ArgumentNullException>());
         }
@@ -129,7 +148,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [Test]
         public async Task GivenBadUrlAndNullHttpClient_WhenGettingNextPot_ThenUrlGuardWins()
         {
-            OrchestratorClient client = new(new OrchestratorSettings { Url = null!, ApiKey = "dummy-api-key" }, null!);
+            OrchestratorClient client = new(new OrchestratorSettings { Url = null!, ApiKey = "dummy-api-key" }, null!, Logger.Object);
 
             ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
 
@@ -211,7 +230,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [Test]
         public async Task GivenNullHttpClient_WhenUpdating_ThenArgumentNullForHttpClient()
         {
-            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!);
+            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!, Logger.Object);
 
             ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None))!;
 
@@ -237,7 +256,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [Test]
         public void GivenNullSettingsObject_WhenGettingNextPot_ThenNullReferenceExceptionIsThrown()
         {
-            OrchestratorClient client = new(null!, httpClient);
+            OrchestratorClient client = new(null!, httpClient, Logger.Object);
 
             Assert.That(async () => await client.GetNextPotAccountAsync(CancellationToken.None), Throws.TypeOf<NullReferenceException>());
         }
@@ -245,7 +264,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [Test]
         public void GivenNullSettingsObject_WhenUpdating_ThenNullReferenceExceptionIsThrown()
         {
-            OrchestratorClient client = new(null!, httpClient);
+            OrchestratorClient client = new(null!, httpClient, Logger.Object);
 
             Assert.That(async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None), Throws.TypeOf<NullReferenceException>());
         }
@@ -254,7 +273,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         public void GivenSettingsMutatedAfterGuard_WhenGettingNextPot_ThenCurrentValuesAreUsed()
         {
             OrchestratorSettings settings = new() { Url = "https://example.com", ApiKey = "dummy-api-key" };
-            OrchestratorClient client = new(settings, httpClient);
+            OrchestratorClient client = new(settings, httpClient, Logger.Object);
             settings.ApiKey = string.Empty;
 
             Assert.That(async () => await client.GetNextPotAccountAsync(CancellationToken.None), Throws.TypeOf<ArgumentException>());
@@ -264,7 +283,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         public void GivenSettingsMutatedToValid_WhenGettingNextPot_ThenGuardPasses()
         {
             OrchestratorSettings settings = new();
-            OrchestratorClient client = new(settings, httpClient);
+            OrchestratorClient client = new(settings, httpClient, Logger.Object);
             settings.Url = "https://example.com";
             settings.ApiKey = "dummy-api-key";
 
@@ -276,7 +295,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             StubHandler handler = new();
             using HttpClient guardedClient = new(handler);
-            OrchestratorClient client = new(new OrchestratorSettings { Url = string.Empty, ApiKey = "dummy-api-key" }, guardedClient);
+            OrchestratorClient client = new(new OrchestratorSettings { Url = string.Empty, ApiKey = "dummy-api-key" }, guardedClient, Logger.Object);
 
             Assert.That(async () => await client.GetNextPotAccountAsync(CancellationToken.None), Throws.TypeOf<ArgumentException>());
 
@@ -288,7 +307,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             StubHandler handler = new();
             using HttpClient guardedClient = new(handler);
-            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = string.Empty }, guardedClient);
+            OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = string.Empty }, guardedClient, Logger.Object);
 
             Assert.That(async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None), Throws.TypeOf<ArgumentException>());
 

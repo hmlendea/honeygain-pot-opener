@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -6,9 +7,14 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Moq;
+
+using NuciLog.Core;
+
 using NUnit.Framework;
 
 using HoneygainPotOpener.Configuration;
+using HoneygainPotOpener.Logging;
 using HoneygainPotOpener.Service;
 
 namespace HoneygainPotOpener.IntegrationTests.Service
@@ -31,6 +37,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         private ScriptedHandler handler = null!;
         private HttpClient httpClient = null!;
         private OrchestratorClient client = null!;
+        private Mock<ILogger> logger = null!;
 
         [SetUp]
         public void SetUp()
@@ -46,7 +53,18 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 ApiKey = ApiKeyValue,
                 Url = OrchestratorUrl
             };
-            client = new OrchestratorClient(settings, httpClient);
+            logger = new Mock<ILogger>(MockBehavior.Strict);
+            logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>()));
+            logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()));
+            logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<LogInfo[]>()));
+            logger.Setup(log => log.Info(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<string>()));
+            logger.Setup(log => log.Error(
+                It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>()));
+            client = new OrchestratorClient(settings, httpClient, logger.Object);
         }
 
         [TearDown]
@@ -67,6 +85,14 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 Assert.That(handler.Request.Headers.Authorization!.ToString(), Is.EqualTo("Bearer dummy-api-key"));
                 Assert.That(handler.Request.Headers.GetValues("X-Client-ID").Single(), Is.EqualTo("HoneygainPotOpener"));
             });
+            logger.Verify(log => log.Info(
+                It.Is<Operation>(operation => operation.Name == MyOperation.RetrieveCredentials.Name),
+                It.Is<OperationStatus>(status => status.Name == OperationStatus.Started.Name)), Times.Once);
+            logger.Verify(log => log.Info(
+                It.Is<Operation>(operation => operation.Name == MyOperation.RetrieveCredentials.Name),
+                It.Is<OperationStatus>(status => status.Name == OperationStatus.Success.Name),
+                It.Is<IEnumerable<LogInfo>>(infos => infos.Any(info => info.Value == AccountEmail)
+                    && infos.All(info => info.Value != AccountPassword))), Times.Once);
         }
 
         [Test]
@@ -78,6 +104,10 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             AccountCredentials? account = await client.GetNextPotAccountAsync(CancellationToken.None);
 
             Assert.That(account, Is.Null);
+            logger.Verify(log => log.Info(
+                It.Is<Operation>(operation => operation.Name == MyOperation.RetrieveCredentials.Name),
+                It.Is<OperationStatus>(status => status.Name == OperationStatus.Success.Name),
+                "No account available"), Times.Once);
         }
 
         [Test]
@@ -317,7 +347,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = url, ApiKey = ApiKeyValue },
-                httpClient);
+                httpClient, logger.Object);
 
             Assert.That(
                 async () => await subject.GetNextPotAccountAsync(CancellationToken.None),
@@ -329,7 +359,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = null!, ApiKey = ApiKeyValue },
-                httpClient);
+                httpClient, logger.Object);
 
             Assert.That(
                 async () => await subject.GetNextPotAccountAsync(CancellationToken.None),
@@ -342,7 +372,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = OrchestratorUrl, ApiKey = apiKey },
-                httpClient);
+                httpClient, logger.Object);
 
             Assert.That(
                 async () => await subject.GetNextPotAccountAsync(CancellationToken.None),
@@ -354,7 +384,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = OrchestratorUrl, ApiKey = null! },
-                httpClient);
+                httpClient, logger.Object);
 
             Assert.That(
                 async () => await subject.GetNextPotAccountAsync(CancellationToken.None),
@@ -367,7 +397,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = url, ApiKey = ApiKeyValue },
-                httpClient);
+                httpClient, logger.Object);
 
             Assert.That(
                 async () => await subject.GetNextPotAccountAsync(CancellationToken.None),
@@ -379,7 +409,8 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = OrchestratorUrl, ApiKey = ApiKeyValue },
-                null!);
+                null!,
+                logger.Object);
 
             Assert.That(
                 async () => await subject.GetNextPotAccountAsync(CancellationToken.None),
@@ -519,7 +550,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = string.Empty, ApiKey = ApiKeyValue },
-                httpClient);
+                httpClient, logger.Object);
 
             Assert.That(
                 async () => await subject.UpdatePotLastOpenedAtAsync(AccountEmail, PotOpenedAt, CancellationToken.None),
@@ -531,7 +562,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = OrchestratorUrl, ApiKey = string.Empty },
-                httpClient);
+                httpClient, logger.Object);
 
             Assert.That(
                 async () => await subject.UpdatePotLastOpenedAtAsync(AccountEmail, PotOpenedAt, CancellationToken.None),
@@ -543,7 +574,8 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = OrchestratorUrl, ApiKey = ApiKeyValue },
-                null!);
+                null!,
+                logger.Object);
 
             Assert.That(
                 async () => await subject.UpdatePotLastOpenedAtAsync(AccountEmail, PotOpenedAt, CancellationToken.None),
@@ -556,7 +588,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             OrchestratorClient subject = new(
                 new OrchestratorSettings { Url = url, ApiKey = ApiKeyValue },
-                httpClient);
+                httpClient, logger.Object);
 
             await subject.GetNextPotAccountAsync(CancellationToken.None);
 

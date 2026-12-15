@@ -84,12 +84,32 @@ namespace HoneygainPotOpener.UnitTests.Logging
         }
 
         [Test]
+        public void GivenRetrieveCredentialsProperty_WhenAccessed_ThenReturnsOperationWithCorrectName()
+        {
+            Operation operation = MyOperation.RetrieveCredentials;
+
+            Assert.That(operation, Is.Not.Null);
+            Assert.That(operation.Name, Is.EqualTo(nameof(MyOperation.RetrieveCredentials)));
+        }
+
+        [Test]
+        public void GivenRetrieveCredentialsProperty_WhenAccessedMultipleTimes_ThenReturnsNewInstanceEachTime()
+        {
+            Operation op1 = MyOperation.RetrieveCredentials;
+            Operation op2 = MyOperation.RetrieveCredentials;
+
+            Assert.That(op1, Is.Not.SameAs(op2));
+            Assert.That(op1.Name, Is.EqualTo(op2.Name));
+        }
+
+        [Test]
         public void GivenAllOperations_WhenAccessed_ThenInheritFromOperation()
         {
             Assert.That(MyOperation.LogIn, Is.InstanceOf<Operation>());
             Assert.That(MyOperation.ClaimReward, Is.InstanceOf<Operation>());
             Assert.That(MyOperation.OpenPot, Is.InstanceOf<Operation>());
             Assert.That(MyOperation.UpdatePotLastOpenedAt, Is.InstanceOf<Operation>());
+            Assert.That(MyOperation.RetrieveCredentials, Is.InstanceOf<Operation>());
         }
     }
 }

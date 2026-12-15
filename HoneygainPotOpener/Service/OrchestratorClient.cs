@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -6,16 +7,22 @@ using System.Threading.Tasks;
 
 using NuciAPI.Client;
 using NuciAPI.Responses;
+using NuciLog.Core;
 
 using HoneygainPotOpener.Configuration;
+using HoneygainPotOpener.Logging;
 
 namespace HoneygainPotOpener.Service
 {
     public sealed class OrchestratorClient(
         OrchestratorSettings settings,
-        HttpClient httpClient) : IOrchestratorClient
+        HttpClient httpClient,
+        ILogger logger) : IOrchestratorClient
     {
         private const string ClientIdentifier = "HoneygainPotOpener";
+
+        private const string InvalidAccountMessage =
+            "The orchestrator did not return a valid Honeygain account.";
 
         private static string NextPotEndpoint => "/Accounts/next-pot";
 
@@ -33,6 +40,8 @@ namespace HoneygainPotOpener.Service
             ArgumentNullException.ThrowIfNull(httpClient);
             cancellationToken.ThrowIfCancellationRequested();
 
+            logger.Info(MyOperation.RetrieveCredentials, OperationStatus.Started);
+
             INuciApiClient apiClient = new NuciApiClient(settings.Url, httpClient);
             NuciApiResponse? response;
 
@@ -46,9 +55,23 @@ namespace HoneygainPotOpener.Service
                         NextPotEndpoint)
                     .ConfigureAwait(false);
             }
-            catch (JsonException)
+            catch (JsonException exception)
             {
+                logger.Error(
+                    MyOperation.RetrieveCredentials,
+                    OperationStatus.Failure,
+                    exception);
+
                 response = null;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.Error(
+                    MyOperation.RetrieveCredentials,
+                    OperationStatus.Failure,
+                    exception);
+
+                throw;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -59,22 +82,48 @@ namespace HoneygainPotOpener.Service
                     NuciApiResponseCodes.ErrorCodes.NotFound,
                     StringComparison.Ordinal))
             {
+                logger.Info(
+                    MyOperation.RetrieveCredentials,
+                    OperationStatus.Success,
+                    "No account available");
+
                 return null;
             }
 
             if (response is not GetNextPotResponse account
                 || !account.IsSuccessful)
             {
-                throw new InvalidOperationException(
-                    "The orchestrator did not return a valid Honeygain account.");
+                InvalidOperationException exception = new(
+                    InvalidAccountMessage);
+
+                logger.Error(
+                    MyOperation.RetrieveCredentials,
+                    OperationStatus.Failure,
+                    exception);
+
+                throw exception;
             }
 
             if (string.IsNullOrWhiteSpace(account.Email)
                 || string.IsNullOrWhiteSpace(account.Password))
             {
-                throw new InvalidOperationException(
-                    "The orchestrator did not return a valid Honeygain account.");
+                InvalidOperationException exception = new(
+                    InvalidAccountMessage);
+
+                logger.Error(
+                    MyOperation.RetrieveCredentials,
+                    OperationStatus.Failure,
+                    exception);
+
+                throw exception;
             }
+
+            IEnumerable<LogInfo> logInfos = [new(MyLogInfoKey.Username, account.Email)];
+
+            logger.Info(
+                MyOperation.RetrieveCredentials,
+                OperationStatus.Success,
+                logInfos);
 
             return new AccountCredentials(account.Email, account.Password);
         }

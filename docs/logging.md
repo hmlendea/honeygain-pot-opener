@@ -43,9 +43,12 @@ Every log entry includes structured context via `LogInfo` records.
 
 | Key | Type | Source | Present In |
 |-----|------|--------|------------|
-| `Username` | string | `MyLogInfoKey.Username` | All operation logs (LogIn, ClaimReward, OpenPot) |
+| `Username` | string | `MyLogInfoKey.Username` | All operation logs (LogIn, ClaimReward, OpenPot) and credential retrieval success |
+| `AccountId` | string | `MyLogInfoKey.AccountId` | Credential retrieval success (account returned) |
 
 **Username Value:** `AccountCredentials.EmailAddress` (retrieved Honeygain email)
+
+**AccountId Value:** `GetNextPotResponse.AccountId` (orchestrator account identifier for the retrieved account)
 
 ### LogInfo Creation
 
@@ -253,6 +256,10 @@ All events go to same log sink with same structure.
 
 | Event | Operation | Level | Context |
 |-------|-----------|-------|---------|
+| Credential retrieval attempt | `RetrieveCredentials` | Info | None |
+| Credential retrieval success (account returned) | `RetrieveCredentials` | Info | Username + AccountId |
+| Credential retrieval success (no account available) | `RetrieveCredentials` | Info | None |
+| Credential retrieval failure | `RetrieveCredentials` | Error | Exception |
 | Process start | `StartUp` | Info | None |
 | Login attempt | `LogIn` | Info/Error | Username |
 | Login failure | `LogIn` | Error | Username + Exception |
