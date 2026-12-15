@@ -10,7 +10,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenValues_WhenCreatingInstance_ThenPropertiesAreRetrieved()
         {
-            AccountCredentials credentials = new AccountCredentials("test@example.com", "dummy-password");
+            AccountCredentials credentials = new("test@example.com", "dummy-password");
 
             Assert.That(credentials.EmailAddress, Is.EqualTo("test@example.com"));
             Assert.That(credentials.Password, Is.EqualTo("dummy-password"));

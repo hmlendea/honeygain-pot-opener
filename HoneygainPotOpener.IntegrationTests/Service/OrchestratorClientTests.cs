@@ -26,7 +26,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         private const string SuccessBody = "{ \"success\": true, \"code\": \"SUCCESS\" }";
 
         private static readonly DateTimeOffset PotOpenedAt =
-            new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
+            new(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
 
         private ScriptedHandler handler = null!;
         private HttpClient httpClient = null!;
@@ -41,7 +41,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 Body = CreateSuccessfulResponse()
             };
             httpClient = new HttpClient(handler);
-            OrchestratorSettings settings = new OrchestratorSettings
+            OrchestratorSettings settings = new()
             {
                 ApiKey = ApiKeyValue,
                 Url = OrchestratorUrl
@@ -407,7 +407,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         {
             handler.Body = SuccessBody;
             DateTimeOffset offsetValue =
-                new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.FromHours(2));
+                new(2026, 12, 15, 10, 30, 0, TimeSpan.FromHours(2));
 
             await client.UpdatePotLastOpenedAtAsync(AccountEmail, offsetValue, CancellationToken.None);
 

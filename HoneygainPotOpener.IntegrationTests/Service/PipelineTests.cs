@@ -28,7 +28,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
     public sealed class PipelineTests
     {
         private static readonly DateTimeOffset PotOpenedAt =
-            new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
+            new(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
 
         private ScriptedHandler handler = null!;
         private HttpClient httpClient = null!;
