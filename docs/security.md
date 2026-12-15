@@ -6,7 +6,8 @@
 
 | Asset | Sensitivity | Location |
 |-------|-------------|----------|
-| Honeygain credentials (email + password) | High | `appsettings.json` (plain text), memory (BotSettings) |
+| Orchestrator API key | High | `appsettings.json` (plain text) |
+| Honeygain credentials (email + password) | High | Retrieved from the orchestrator; memory only (`AccountCredentials`) |
 | Honeygain session (cookies, tokens) | High | Browser profile (WebDriver) |
 | Log file (contains email) | Medium | `logfile.log` |
 | Configuration file | Medium | `appsettings.json` |
@@ -26,7 +27,7 @@
 | Vector | Exposure | Mitigation |
 |--------|----------|------------|
 | `appsettings.json` | File read | File permissions, placeholder values |
-| Process memory | `BotSettings` instance | Short-lived process |
+| Process memory | `OrchestratorSettings` instance | Short-lived process |
 | Log file | Email in structured logs | No password in logs |
 | Browser profile | Session cookies | Ephemeral (cleaned on quit) |
 | Command line | N/A (no args) | N/A |
@@ -39,15 +40,15 @@
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "user@example.com",
-    "password": "actual-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "actual-api-key"
   }
 }
 ```
 
 **Controls:**
-- Repository uses placeholders: `[[HONEYGAIN_EMAIL_ADDRESS]]`, `[[HONEYGAIN_PASSWORD]]`
+- Repository uses placeholders: `[[HONEYGAIN_ORCHESTRATOR_URL]]`, `[[HONEYGAIN_ORCHESTRATOR_API_KEY]]`
 - Operator must replace with real values at deployment
 - No encryption at rest
 
@@ -59,8 +60,8 @@
 ### 2. Credential Handling in Memory
 
 ```csharp
-// BotSettings registered as singleton after startup credential validation
-services.AddSingleton(botSettings);
+// OrchestratorSettings registered as singleton after startup credential validation
+services.AddSingleton(orchestratorSettings);
 
 // Injected into BotService → HoneygainProcessor
 // Used only in:
@@ -178,7 +179,7 @@ Automated dependency vulnerability scanning and CodeQL static analysis run throu
 ### Pre-Deployment
 
 - [ ] `appsettings.json` not committed with real credentials
-- [ ] Placeholder values in repository: `[[HONEYGAIN_EMAIL_ADDRESS]]`, `[[HONEYGAIN_PASSWORD]]`
+- [ ] Placeholder values in repository: `[[HONEYGAIN_ORCHESTRATOR_URL]]`, `[[HONEYGAIN_ORCHESTRATOR_API_KEY]]`
 - [ ] Deployment process replaces placeholders with real values
 - [ ] File permissions: `chmod 600 appsettings.json`
 - [ ] Log directory permissions: `chmod 700 logs/` (if separate)

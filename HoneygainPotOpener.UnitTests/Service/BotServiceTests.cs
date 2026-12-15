@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 using NUnit.Framework;
 
@@ -18,22 +20,28 @@ namespace HoneygainPotOpener.UnitTests.Service
     [TestFixture]
     public sealed class BotServiceTests
     {
+        private static readonly DateTimeOffset PotOpenedAt =
+            new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
+
         private Mock<IHoneygainProcessor> mockProcessor = null!;
+        private Mock<IOrchestratorClient> mockOrchestratorClient = null!;
         private Mock<ILogger> mockLogger = null!;
-        private BotSettings botSettings = null!;
+        private AccountCredentials credentials = null!;
         private BotService botService = null!;
 
         [SetUp]
         public void SetUp()
         {
             mockProcessor = new Mock<IHoneygainProcessor>();
+            mockOrchestratorClient = new Mock<IOrchestratorClient>();
             mockLogger = new Mock<ILogger>();
-            botSettings = new BotSettings
-            {
-                EmailAddress = "test@example.com",
-                Password = "password123"
-            };
-            botService = new BotService(mockProcessor.Object, botSettings, mockLogger.Object);
+            credentials = new AccountCredentials("test@example.com", "password123");
+            botService = new BotService(
+                mockProcessor.Object,
+                mockOrchestratorClient.Object,
+                credentials,
+                new FixedTimeProvider(PotOpenedAt),
+                mockLogger.Object);
         }
 
         [Test]
@@ -60,7 +68,7 @@ namespace HoneygainPotOpener.UnitTests.Service
 
             botService.Run();
 
-            Assert.That(loggedOperations.Count, Is.EqualTo(6));
+            Assert.That(loggedOperations.Count, Is.EqualTo(8));
 
             Assert.That(loggedOperations[0].Item1.Name, Is.EqualTo("LogIn"));
             Assert.That(loggedOperations[0].Item2.Name, Is.EqualTo("Started"));
@@ -79,6 +87,12 @@ namespace HoneygainPotOpener.UnitTests.Service
 
             Assert.That(loggedOperations[5].Item1.Name, Is.EqualTo("OpenPot"));
             Assert.That(loggedOperations[5].Item2.Name, Is.EqualTo("Success"));
+
+            Assert.That(loggedOperations[6].Item1.Name, Is.EqualTo("UpdatePotLastOpenedAt"));
+            Assert.That(loggedOperations[6].Item2.Name, Is.EqualTo("Started"));
+
+            Assert.That(loggedOperations[7].Item1.Name, Is.EqualTo("UpdatePotLastOpenedAt"));
+            Assert.That(loggedOperations[7].Item2.Name, Is.EqualTo("Success"));
         }
 
         [Test]
@@ -120,6 +134,12 @@ namespace HoneygainPotOpener.UnitTests.Service
 
             mockProcessor.Verify(p => p.ClaimReward(), Times.Once);
             mockProcessor.Verify(p => p.OpenPot(), Times.Once);
+            mockOrchestratorClient.Verify(
+                c => c.UpdatePotLastOpenedAtAsync(
+                    credentials.EmailAddress,
+                    PotOpenedAt,
+                    CancellationToken.None),
+                Times.Once);
         }
 
         [Test]
@@ -184,6 +204,44 @@ namespace HoneygainPotOpener.UnitTests.Service
 
             mockProcessor.Verify(p => p.LogIn(), Times.Once);
             mockProcessor.Verify(p => p.ClaimReward(), Times.Once);
+            mockOrchestratorClient.Verify(
+                c => c.UpdatePotLastOpenedAtAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Test]
+        public void GivenRun_WhenUpdatingPotTimestampThrows_ThenReportsFailure()
+        {
+            mockOrchestratorClient
+                .Setup(c => c.UpdatePotLastOpenedAtAsync(
+                    credentials.EmailAddress,
+                    PotOpenedAt,
+                    CancellationToken.None))
+                .ThrowsAsync(new InvalidOperationException("Orchestrator unavailable"));
+
+            ExecutionReport report = botService.Run();
+
+            Assert.That(report.IsSuccessful, Is.False);
+            Assert.That(
+                report.FailedOperations.Select(operation => operation.Name),
+                Is.EqualTo(new[] { "UpdatePotLastOpenedAt" }));
+            mockProcessor.Verify(p => p.OpenPot(), Times.Once);
+        }
+
+        [Test]
+        public void GivenRun_WhenAllSucceed_ThenUpdatesPotTimestampInOrchestrator()
+        {
+            botService.Run();
+
+            mockOrchestratorClient.Verify(
+                c => c.UpdatePotLastOpenedAtAsync(
+                    credentials.EmailAddress,
+                    PotOpenedAt,
+                    CancellationToken.None),
+                Times.Once);
         }
 
         [Test]

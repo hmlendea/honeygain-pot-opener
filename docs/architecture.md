@@ -28,10 +28,10 @@ Program (composition)
 
 **Responsibilities:**
 - Loads `appsettings.json` with optional file and change monitoring
-- Binds `BotSettings` and `DebugSettings` once at startup (singleton)
+- Binds `OrchestratorSettings` and `DebugSettings` once at startup (singleton)
 - Initialises `IWebDriver` via `new WebDriverFactory(debugSettings).Create()`
 - Registers services in `ServiceCollection`:
-  - `BotSettings`, `DebugSettings` — singleton
+  - `OrchestratorSettings`, `DebugSettings` — singleton
   - `ILogger` → `NuciLogger` — singleton
   - `IWebDriver` — singleton (the single driver instance)
   - `IWebProcessor` → `SeleniumWebProcessor` — transient (but retained by singleton `HoneygainProcessor`)
@@ -96,7 +96,7 @@ Program (composition)
 
 **Dependencies:**
 - `IWebProcessor` (injected) — generic browser operations
-- `BotSettings` (injected) — credentials
+- `OrchestratorSettings` (injected) — credentials
 
 ### SeleniumWebProcessor (Browser Infrastructure)
 
@@ -119,7 +119,8 @@ Program (composition)
 appsettings.json
     │
     ▼ (bind once)
-BotSettings { EmailAddress, Password }
+OrchestratorSettings { Url, ApiKey }
+AccountCredentials { EmailAddress, Password }
 DebugSettings { IsDebugMode }
     │
     ▼ (injected)
@@ -139,10 +140,10 @@ logfile.log (if enabled)
 ```
 
 **Credential Flow:**
-1. `appsettings.json` → `BotSettings` (in-memory, singleton)
-2. `BotSettings.EmailAddress` → `HoneygainProcessor.LogIn()` → `IWebProcessor.SetText("#email", email)`
-3. `BotSettings.Password` → `HoneygainProcessor.LogIn()` → `IWebProcessor.SetText("#password", password)`
-4. `BotSettings.EmailAddress` → `BotService` → `LogInfo(MyLogInfoKey.Username, email)` → `NuciLogger` → log file
+1. `appsettings.json` → `OrchestratorSettings` (in-memory, singleton)
+2. `OrchestratorClient.GetNextPotAccountAsync()` → `AccountCredentials.EmailAddress` → `HoneygainProcessor.LogIn()` → `IWebProcessor.SetText("#email", email)`
+3. `AccountCredentials.Password` → `HoneygainProcessor.LogIn()` → `IWebProcessor.SetText("#password", password)`
+4. `AccountCredentials.EmailAddress` → `BotService` → `LogInfo(MyLogInfoKey.Username, email)` → `NuciLogger` → log file
 
 **Password is never logged.**
 
@@ -213,7 +214,7 @@ logfile.log (if enabled)
 | Area | Files |
 |------|-------|
 | Composition | `Program.cs` |
-| Configuration | `Configuration/BotSettings.cs`, `Configuration/DebugSettings.cs` |
+| Configuration | `Configuration/OrchestratorSettings.cs`, `Configuration/DebugSettings.cs` |
 | Orchestration | `Service/BotService.cs`, `Service/IBotService.cs` |
 | Honeygain Integration | `Processors/HoneygainProcessor.cs`, `Processors/IHoneygainProcessor.cs` |
 | Logging Extensions | `Logging/MyLogInfoKey.cs`, `Logging/MyOperation.cs` |

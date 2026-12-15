@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 using NuciLog.Core;
 
@@ -11,66 +12,93 @@ namespace HoneygainPotOpener.Service
 {
     public sealed class BotService(
         IHoneygainProcessor processor,
-        BotSettings settings,
+        IOrchestratorClient orchestratorClient,
+        AccountCredentials credentials,
+        TimeProvider timeProvider,
         ILogger logger) : IBotService
-    {
-        public ExecutionReport Run()
         {
-            List<Operation> failedOperations = [];
-
-            ExecuteOperation(MyOperation.LogIn, processor.LogIn, false, failedOperations);
-            ExecuteOperation(MyOperation.ClaimReward, processor.ClaimReward, true, failedOperations);
-            ExecuteOperation(MyOperation.OpenPot, processor.OpenPot, false, failedOperations);
-
-            return new ExecutionReport { FailedOperations = failedOperations };
-        }
-
-        private void ExecuteOperation(
-            Operation operation,
-            Action action,
-            bool isFailureExpected,
-            List<Operation> failedOperations)
-        {
-            IEnumerable<LogInfo> logInfos =
-            [
-                new(MyLogInfoKey.Username, settings.EmailAddress)
-            ];
-
-            logger.Info(operation, OperationStatus.Started, logInfos);
-
-            try
+            public ExecutionReport Run()
             {
-                action();
-            }
-            catch (Exception exception)
-            {
-                LogFailure(operation, exception, isFailureExpected, logInfos);
+                List<Operation> failedOperations = [];
 
-                if (!isFailureExpected)
+                ExecuteOperation(MyOperation.LogIn, processor.LogIn, false, failedOperations);
+                ExecuteOperation(MyOperation.ClaimReward, processor.ClaimReward, true, failedOperations);
+
+                bool potOpened = ExecuteOperation(
+                    MyOperation.OpenPot,
+                    processor.OpenPot,
+                    false,
+                    failedOperations);
+
+                if (potOpened)
                 {
-                    failedOperations.Add(operation);
+                    ExecuteOperation(
+                        MyOperation.UpdatePotLastOpenedAt,
+                        UpdatePotLastOpenedAt,
+                        false,
+                        failedOperations);
                 }
 
-                return;
+                return new ExecutionReport { FailedOperations = failedOperations };
             }
 
-            logger.Info(operation, OperationStatus.Success, logInfos);
-        }
+            private void UpdatePotLastOpenedAt()
+                => orchestratorClient
+                    .UpdatePotLastOpenedAtAsync(
+                        credentials.EmailAddress,
+                        timeProvider.GetUtcNow(),
+                        CancellationToken.None)
+                    .GetAwaiter()
+                    .GetResult();
 
-        private void LogFailure(
-            Operation operation,
-            Exception exception,
-            bool isFailureExpected,
-            IEnumerable<LogInfo> logInfos)
-        {
-            if (isFailureExpected)
+            private bool ExecuteOperation(
+                Operation operation,
+                Action action,
+                bool isFailureExpected,
+                List<Operation> failedOperations)
             {
-                logger.Warn(operation, OperationStatus.Failure, exception, logInfos);
+                IEnumerable<LogInfo> logInfos =
+                [
+                    new(MyLogInfoKey.Username, credentials.EmailAddress)
+                ];
 
-                return;
+                logger.Info(operation, OperationStatus.Started, logInfos);
+
+                try
+                {
+                    action();
+                }
+                catch (Exception exception)
+                {
+                    LogFailure(operation, exception, isFailureExpected, logInfos);
+
+                    if (!isFailureExpected)
+                    {
+                        failedOperations.Add(operation);
+                    }
+
+                    return false;
+                }
+
+                logger.Info(operation, OperationStatus.Success, logInfos);
+
+                return true;
             }
 
-            logger.Error(operation, OperationStatus.Failure, exception, logInfos);
+            private void LogFailure(
+                Operation operation,
+                Exception exception,
+                bool isFailureExpected,
+                IEnumerable<LogInfo> logInfos)
+            {
+                if (isFailureExpected)
+                {
+                    logger.Warn(operation, OperationStatus.Failure, exception, logInfos);
+
+                    return;
+                }
+
+                logger.Error(operation, OperationStatus.Failure, exception, logInfos);
+            }
         }
     }
-}

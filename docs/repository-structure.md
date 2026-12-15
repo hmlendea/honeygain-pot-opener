@@ -11,7 +11,8 @@ honeygain-pot-opener/
 │       └── github-release.yml      # Release: build artefacts on published release
 ├── HoneygainPotOpener/             # Main console application
 │   ├── Configuration/
-│   │   ├── BotSettings.cs          # EmailAddress, Password
+│   │   ├── OrchestratorSettings.cs          # Url, ApiKey
+│   │   └── AccountCredentials.cs            # EmailAddress, Password (retrieved)
 │   │   └── DebugSettings.cs        # IsDebugMode, IsHeadless
 │   ├── Logging/
 │   │   ├── MyLogInfoKey.cs         # Username log context key
@@ -28,7 +29,7 @@ honeygain-pot-opener/
 │   └── Program.cs                  # Composition root, entry point
 ├── HoneygainPotOpener.UnitTests/   # Unit test project
 │   ├── Configuration/
-│   │   ├── BotSettingsTests.cs
+│   │   ├── OrchestratorSettingsTests.cs
 │   │   └── DebugSettingsTests.cs
 │   ├── Logging/
 │   │   ├── MyLogInfoKeyTests.cs
@@ -62,7 +63,7 @@ honeygain-pot-opener/
 | Namespace | Purpose | Key Types |
 |-----------|---------|-----------|
 | `HoneygainPotOpener` | Composition root | `Program` |
-| `HoneygainPotOpener.Configuration` | Settings transport | `BotSettings`, `DebugSettings` |
+| `HoneygainPotOpener.Configuration` | Settings transport | `OrchestratorSettings`, `DebugSettings` |
 | `HoneygainPotOpener.Logging` | NuciLog extensions | `MyLogInfoKey`, `MyOperation` |
 | `HoneygainPotOpener.Processors` | Honeygain integration | `IHoneygainProcessor`, `HoneygainProcessor` |
 | `HoneygainPotOpener.Service` | Orchestration | `IBotService`, `BotService`, `ExecutionReport` |
@@ -71,7 +72,7 @@ honeygain-pot-opener/
 
 | Namespace | Purpose | Key Types |
 |-----------|---------|-----------|
-| `HoneygainPotOpener.UnitTests.Configuration` | Settings validation | `BotSettingsTests`, `DebugSettingsTests` |
+| `HoneygainPotOpener.UnitTests.Configuration` | Settings validation | `OrchestratorSettingsTests`, `DebugSettingsTests` |
 | `HoneygainPotOpener.UnitTests.Logging` | Log extensions validation | `MyLogInfoKeyTests`, `MyOperationTests` |
 | `HoneygainPotOpener.UnitTests.Processors` | Processor behaviour | `HoneygainProcessorTests` |
 | `HoneygainPotOpener.UnitTests.Service` | Orchestration behaviour and execution reports | `BotServiceTests` |

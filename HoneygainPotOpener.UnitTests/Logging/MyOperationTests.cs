@@ -65,11 +65,31 @@ namespace HoneygainPotOpener.UnitTests.Logging
         }
 
         [Test]
+        public void GivenUpdatePotLastOpenedAtProperty_WhenAccessed_ThenReturnsOperationWithCorrectName()
+        {
+            Operation operation = MyOperation.UpdatePotLastOpenedAt;
+
+            Assert.That(operation, Is.Not.Null);
+            Assert.That(operation.Name, Is.EqualTo(nameof(MyOperation.UpdatePotLastOpenedAt)));
+        }
+
+        [Test]
+        public void GivenUpdatePotLastOpenedAtProperty_WhenAccessedMultipleTimes_ThenReturnsNewInstanceEachTime()
+        {
+            Operation op1 = MyOperation.UpdatePotLastOpenedAt;
+            Operation op2 = MyOperation.UpdatePotLastOpenedAt;
+
+            Assert.That(op1, Is.Not.SameAs(op2));
+            Assert.That(op1.Name, Is.EqualTo(op2.Name));
+        }
+
+        [Test]
         public void GivenAllOperations_WhenAccessed_ThenInheritFromOperation()
         {
             Assert.That(MyOperation.LogIn, Is.InstanceOf<Operation>());
             Assert.That(MyOperation.ClaimReward, Is.InstanceOf<Operation>());
             Assert.That(MyOperation.OpenPot, Is.InstanceOf<Operation>());
+            Assert.That(MyOperation.UpdatePotLastOpenedAt, Is.InstanceOf<Operation>());
         }
     }
 }

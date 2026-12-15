@@ -309,7 +309,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         [Test]
         public void GivenProductionTypes_WhenChecked_ThenModelsAndSettingsArePublicSealed()
         {
-            string[] settingsStems = ["BotSettings", "DebugSettings", "ExecutionReport"];
+            string[] settingsStems = ["DebugSettings", "ExecutionReport", "OrchestratorSettings"];
 
             foreach (SourceDocument document in SourceDocuments.Production.Where(d => settingsStems.Contains(d.Stem)))
             {

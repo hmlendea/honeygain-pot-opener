@@ -57,7 +57,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         [Test]
         public void GivenConfigurationTypes_WhenChecked_ThenTheyDoNotDependOnServiceTypes()
         {
-            Classes().That().ResideInNamespace(typeof(BotSettings).Namespace!)
+            Classes().That().ResideInNamespace(typeof(OrchestratorSettings).Namespace!)
                 .Should().NotDependOnAny(Classes().That().ResideInNamespace(typeof(BotService).Namespace!))
                 .Check(architecture);
         }
@@ -65,7 +65,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         [Test]
         public void GivenConfigurationTypes_WhenChecked_ThenTheyDoNotDependOnProcessorTypes()
         {
-            Classes().That().ResideInNamespace(typeof(BotSettings).Namespace!)
+            Classes().That().ResideInNamespace(typeof(OrchestratorSettings).Namespace!)
                 .Should().NotDependOnAny(Classes().That().ResideInNamespace(typeof(HoneygainProcessor).Namespace!))
                 .Check(architecture);
         }
@@ -73,7 +73,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         [Test]
         public void GivenConfigurationTypes_WhenChecked_ThenTheyDoNotDependOnLoggingTypes()
         {
-            Classes().That().ResideInNamespace(typeof(BotSettings).Namespace!)
+            Classes().That().ResideInNamespace(typeof(OrchestratorSettings).Namespace!)
                 .Should().NotDependOnAny(Classes().That().ResideInNamespace(typeof(MyOperation).Namespace!))
                 .Check(architecture);
         }
@@ -98,7 +98,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         public void GivenLoggingTypes_WhenChecked_ThenTheyDoNotDependOnConfigurationTypes()
         {
             Classes().That().ResideInNamespace(typeof(MyOperation).Namespace!)
-                .Should().NotDependOnAny(Classes().That().ResideInNamespace(typeof(BotSettings).Namespace!))
+                .Should().NotDependOnAny(Classes().That().ResideInNamespace(typeof(OrchestratorSettings).Namespace!))
                 .Check(architecture);
         }
 
@@ -127,10 +127,10 @@ namespace HoneygainPotOpener.ArchitectureTests
         }
 
         [Test]
-        public void GivenConcreteProcessor_WhenChecked_ThenItDependsOnBotSettings()
+        public void GivenConcreteProcessor_WhenChecked_ThenItDependsOnAccountCredentials()
         {
             Classes().That().Are(typeof(HoneygainProcessor))
-                .Should().DependOnAny(Types().That().Are(typeof(BotSettings)))
+                .Should().DependOnAny(Types().That().Are(typeof(AccountCredentials)))
                 .Check(architecture);
         }
 
@@ -162,7 +162,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         public void GivenCompositionRoot_WhenChecked_ThenItDependsOnConfigurationTypes()
         {
             Classes().That().Are(typeof(Program))
-                .Should().DependOnAny(Types().That().Are(typeof(BotSettings), typeof(DebugSettings)))
+                .Should().DependOnAny(Types().That().Are(typeof(OrchestratorSettings), typeof(DebugSettings)))
                 .Check(architecture);
         }
 
@@ -232,7 +232,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         {
             string[] namespaces =
             [
-                typeof(BotSettings).Namespace!,
+                typeof(OrchestratorSettings).Namespace!,
                 typeof(MyOperation).Namespace!,
                 typeof(HoneygainProcessor).Namespace!,
                 typeof(BotService).Namespace!,

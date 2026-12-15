@@ -1,4 +1,6 @@
 using System;
+using System.Net.Http;
+using System.Threading;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +10,7 @@ using NuciLog.Core;
 
 using NuciWeb.Automation;
 using NuciWeb.Automation.Selenium;
+using NuciWeb.HTTP;
 
 using OpenQA.Selenium;
 
@@ -27,48 +30,89 @@ namespace HoneygainPotOpener
         {
             IConfiguration config = LoadConfiguration();
 
-            BotSettings botSettings = new();
+            OrchestratorSettings orchestratorSettings = new();
             DebugSettings debugSettings = new();
-            config.Bind(nameof(BotSettings), botSettings);
+            config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
             config.Bind(nameof(DebugSettings), debugSettings);
 
-            if (!botSettings.HasValidCredentials)
+            if (!orchestratorSettings.HasValidConfiguration)
             {
                 Console.Error.WriteLine(
-                    "The Honeygain account credentials are missing from the configuration.");
+                    "The orchestrator URL and API key are missing from the configuration.");
 
                 Environment.ExitCode = FailureExitCode;
 
                 return;
             }
 
-            IWebDriver? webDriver = null;
+            HttpClient httpClient = HttpClientCreator.Create();
 
             try
             {
-                webDriver = new WebDriverFactory(debugSettings).Create();
+                IOrchestratorClient orchestratorClient = new OrchestratorClient(
+                    orchestratorSettings,
+                    httpClient);
 
-                IServiceProvider serviceProvider = BuildServiceProvider(config, botSettings, debugSettings, webDriver);
+                AccountCredentials? credentials = orchestratorClient
+                    .GetNextPotAccountAsync(CancellationToken.None)
+                    .GetAwaiter()
+                    .GetResult();
 
-                RunBot(serviceProvider);
-            }
-            catch (AggregateException exception)
-            {
-                Console.Error.WriteLine(
-                    $"Failed to start the web browser driver: {exception.Message}");
+                if (credentials is null)
+                {
+                    Console.WriteLine(
+                        "All accounts already opened their pot today. Nothing left to do.");
 
-                Environment.ExitCode = FailureExitCode;
+                    Environment.ExitCode = SuccessExitCode;
+
+                    return;
+                }
+
+                IWebDriver? webDriver = null;
+
+                try
+                {
+                    webDriver = new WebDriverFactory(debugSettings).Create();
+
+                    IServiceProvider serviceProvider = BuildServiceProvider(
+                        config,
+                        orchestratorSettings,
+                        debugSettings,
+                        credentials,
+                        httpClient,
+                        webDriver);
+
+                    RunBot(serviceProvider);
+                }
+                catch (AggregateException exception)
+                {
+                    Console.Error.WriteLine(
+                        $"Failed to start the web browser driver: {exception.Message}");
+
+                    Environment.ExitCode = FailureExitCode;
+                }
+                catch (Exception exception)
+                {
+                    Console.Error.WriteLine(
+                        $"Failed to start or run the bot: {exception.Message}");
+
+                    Environment.ExitCode = FailureExitCode;
+                }
+                finally
+                {
+                    webDriver?.Quit();
+                }
             }
             catch (Exception exception)
             {
                 Console.Error.WriteLine(
-                    $"Failed to start or run the bot: {exception.Message}");
+                    $"Failed to retrieve the next account from the orchestrator: {exception.Message}");
 
                 Environment.ExitCode = FailureExitCode;
             }
             finally
             {
-                webDriver?.Quit();
+                httpClient.Dispose();
             }
         }
 
@@ -122,16 +166,22 @@ namespace HoneygainPotOpener
 
         private static IServiceProvider BuildServiceProvider(
             IConfiguration config,
-            BotSettings botSettings,
+            OrchestratorSettings orchestratorSettings,
             DebugSettings debugSettings,
+            AccountCredentials credentials,
+            HttpClient httpClient,
             IWebDriver webDriver) => new ServiceCollection()
                 .AddNuciLoggerSettings(config)
-                .AddSingleton(botSettings)
+                .AddSingleton(orchestratorSettings)
                 .AddSingleton(debugSettings)
+                .AddSingleton(credentials)
+                .AddSingleton(httpClient)
                 .AddSingleton<ILogger, NuciLogger>()
                 .AddSingleton(webDriver)
                 .AddTransient<IWebProcessor, SeleniumWebProcessor>()
                 .AddSingleton<IHoneygainProcessor, HoneygainProcessor>()
+                .AddSingleton<IOrchestratorClient, OrchestratorClient>()
+                .AddSingleton<TimeProvider>(TimeProvider.System)
                 .AddSingleton<IBotService, BotService>()
                 .BuildServiceProvider();
 

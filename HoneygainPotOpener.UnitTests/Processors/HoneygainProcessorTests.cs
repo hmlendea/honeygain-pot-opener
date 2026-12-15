@@ -12,19 +12,15 @@ namespace HoneygainPotOpener.UnitTests.Processors
     public sealed class HoneygainProcessorTests
     {
         private Mock<IWebProcessor> mockWebProcessor = null!;
-        private BotSettings botSettings = null!;
+        private AccountCredentials credentials = null!;
         private HoneygainProcessor processor = null!;
 
         [SetUp]
         public void SetUp()
         {
             mockWebProcessor = new Mock<IWebProcessor>();
-            botSettings = new BotSettings
-            {
-                EmailAddress = "test@example.com",
-                Password = "password123"
-            };
-            processor = new HoneygainProcessor(mockWebProcessor.Object, botSettings);
+            credentials = new AccountCredentials("test@example.com", "password123");
+            processor = new HoneygainProcessor(mockWebProcessor.Object, credentials);
         }
 
         [Test]
@@ -69,7 +65,7 @@ namespace HoneygainPotOpener.UnitTests.Processors
 
             mockWebProcessor.Verify(wp => wp.SetText(
                 It.Is<string>(s => s.Contains("email")),
-                botSettings.EmailAddress), Times.Once);
+                credentials.EmailAddress), Times.Once);
         }
 
         [Test]
@@ -79,7 +75,7 @@ namespace HoneygainPotOpener.UnitTests.Processors
 
             mockWebProcessor.Verify(wp => wp.SetText(
                 It.Is<string>(s => s.Contains("password")),
-                botSettings.Password), Times.Once);
+                credentials.Password), Times.Once);
         }
 
         [Test]

@@ -9,7 +9,7 @@ namespace HoneygainPotOpener.Processors
 {
     public sealed class HoneygainProcessor(
         IWebProcessor webProcessor,
-        BotSettings settings)
+        AccountCredentials credentials)
         : IHoneygainProcessor
     {
         public static string HomePageUrl => "https://honeygain.com";
@@ -73,8 +73,8 @@ namespace HoneygainPotOpener.Processors
 
         private void EnterCredentials()
         {
-            webProcessor.SetText(EmailAddressInputSelector, settings.EmailAddress);
-            webProcessor.SetText(PasswordInputSelector, settings.Password);
+            webProcessor.SetText(EmailAddressInputSelector, credentials.EmailAddress);
+            webProcessor.SetText(PasswordInputSelector, credentials.Password);
         }
 
         private void AcceptCookiesIfNeeded()

@@ -10,7 +10,7 @@ This application has **no persistent state**. It is a stateless, single-run cons
 
 | Object | Lifetime | Mutability | Persistence |
 |--------|----------|------------|-------------|
-| `BotSettings` | Process | Immutable after bind | None |
+| `OrchestratorSettings` | Process | Immutable after bind | None |
 | `DebugSettings` | Process | Immutable after bind | None |
 
 ### Service Instances
@@ -61,7 +61,7 @@ This application has **no persistent state**. It is a stateless, single-run cons
 START
   │
   ▼
-Load Config → BotSettings, DebugSettings (memory)
+Load Config → OrchestratorSettings, DebugSettings (memory)
   │
   ▼
 Init WebDriver → Browser session (memory + OS process)

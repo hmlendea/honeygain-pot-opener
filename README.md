@@ -53,7 +53,8 @@ A .NET console application that authenticates with Honeygain, claims an availabl
 
 ## ✨ Capabilities
 
-- Authenticates with the Honeygain dashboard by using configured account credentials.
+- Retrieves the next account to open the pot for from the Honeygain Orchestrator and authenticates with the Honeygain dashboard by using its credentials.
+- Reports a successfully opened pot back to the Honeygain Orchestrator.
 - Accepts the Honeygain cookie consent prompt when it is displayed.
 - Claims an available achievement reward and continues when no reward can be claimed.
 - Attempts to open the daily Lucky Pot after authentication.
@@ -61,13 +62,13 @@ A .NET console application that authenticates with Honeygain, claims an availabl
 
 ## 🚀 Usage
 
-Populate the credential settings in `appsettings.json`, then execute one automation pass from the repository root:
+Populate the orchestrator URL and API key settings in `appsettings.json`, then execute one automation pass from the repository root:
 
 ```bash
 dotnet run --project HoneygainPotOpener/HoneygainPotOpener.csproj
 ```
 
-The application exits after the reward and Lucky Pot operations have been attempted. It returns exit code `0` when no unexpected operation fails; an unavailable reward is expected. Login, Lucky Pot, configuration, and guarded runtime failures return exit code `1`.
+The application exits after the reward and Lucky Pot operations have been attempted. It returns exit code `0` when no unexpected operation fails or when the orchestrator reports that no account is left to open a pot for today; an unavailable reward is expected. Login, Lucky Pot, pot timestamp update, configuration, and guarded runtime failures return exit code `1`.
 
 ## ⚠️ Known Limitations
 
@@ -91,27 +92,27 @@ The application exits after the reward and Lucky Pot operations have been attemp
 
 1. Download the archive for your operating system and processor architecture from the [latest release](https://github.com/hmlendea/honeygain-pot-opener/releases/latest). Published archives support Linux (`arm`, `arm64`, and `x64`), macOS (`arm64` and `x64`), and Windows (`arm64` and `x64`).
 2. Extract the archive to a local directory.
-3. Populate the credential settings in the extracted `appsettings.json`.
+3. Populate the orchestrator URL and API key settings in the extracted `appsettings.json`.
 4. Ensure that a compatible browser and WebDriver are available.
 5. Execute the application from the extraction directory so that it can access its configuration and relative log path.
 
 ## ⚙️ Configuration
 
-The application reads `appsettings.json` from its working directory. Replace the credential placeholders before execution and revise the remaining defaults when required.
+The application reads `appsettings.json` from its working directory. Replace the orchestrator placeholders before execution and revise the remaining defaults when required.
 
 ### Configuration Files
 
 | File | Scope | Purpose |
 |------|-------|---------|
-| `appsettings.json` | Application | Configures Honeygain credentials, browser visibility, and logging. |
+| `appsettings.json` | Application | Configures the Honeygain Orchestrator connection, browser visibility, and logging. |
 
 ### Settings
 
 The subsequent settings are recognised:
 | Section | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
-| `botSettings` | `emailAddress` | `string` | Placeholder value | Yes | E-mail address used to authenticate with Honeygain. |
-| `botSettings` | `password` | `string` | Placeholder value | Yes | Password used to authenticate with Honeygain. |
+| `orchestratorSettings` | `url` | `string` | Placeholder value | Yes | Base URL of the Honeygain Orchestrator service. |
+| `orchestratorSettings` | `apiKey` | `string` | Placeholder value | Yes | API key used to authenticate with the Honeygain Orchestrator. |
 | `debugSettings` | `isDebugMode` | `boolean` | `false` | No | Displays the automated browser when enabled; otherwise, automation is headless. |
 | `nuciLoggerSettings` | `logFilePath` | `string` | `./logfile.log` | No | Destination for file-based logs. |
 | `nuciLoggerSettings` | `minimumLevel` | `string` | `Info` | No | Minimum recorded logging level. |
@@ -123,7 +124,7 @@ Settings are bound when the application starts. Restart the application after mo
 
 ### Secret Management
 
-Honeygain credentials are read directly from `appsettings.json`. Keep populated configuration files local, restrict their file permissions, and never commit genuine credentials.
+The orchestrator API key is read directly from `appsettings.json`. Keep populated configuration files local, restrict their file permissions, and never commit genuine API keys.
 
 ## 🧩 Compatibility
 
@@ -139,27 +140,29 @@ Honeygain credentials are read directly from `appsettings.json`. Keep populated 
 | Integration | Compatibility | Purpose | Required |
 |-------------|---------------|---------|----------|
 | Honeygain dashboard | Current web interface | Authenticates, claims an available achievement reward, and opens the Lucky Pot. | Yes |
+| Honeygain Orchestrator | `GET /Accounts/next-pot`, `PUT /Accounts/{email}/pot-last-opened-at` | Retrieves the next account to open the pot for and records its pot opening timestamp. | Yes |
 
 ## 🔐 Authentication and Authorisation
 
-The application authenticates directly with the Honeygain login form by using the e-mail address and password configured in `appsettings.json`. It does not define additional local roles or access scopes.
+The application authenticates with the Honeygain Orchestrator by using the API key configured in `appsettings.json` to retrieve the next account's e-mail address and password, and then authenticates directly with the Honeygain login form by using those retrieved credentials. It does not define additional local roles or access scopes.
 
 ## 🛡️ Privacy and Data
 
-Honeygain Pot Opener processes Honeygain credentials for authentication and records the configured e-mail address in operation logs when file output is enabled.
+Honeygain Pot Opener retrieves Honeygain credentials from the Honeygain Orchestrator for authentication and records the retrieved e-mail address in operation logs when file output is enabled.
 
 For the detailed description of how the application handles privacy and personal data, see [PRIVACY.md](./PRIVACY.md).
 
 | Data | Purpose | Storage | Retention | Optional |
 |------|---------|---------|-----------|----------|
-| Honeygain e-mail address and password | Honeygain authentication | Local `appsettings.json`; transmitted to the Honeygain login form during execution | Retained until the user modifies or deletes the configuration file | No |
-| Honeygain e-mail address in operation logs | Associates automation events with the configured account | Configured NuciLog destinations, including `./logfile.log` by default | No automatic retention policy is defined | File storage can be deactivated |
+| Honeygain e-mail address and password | Honeygain authentication | Retrieved from the Honeygain Orchestrator at startup; transmitted to the Honeygain login form during execution; retained only in process memory | Process lifetime only | No |
+| Orchestrator API key | Honeygain Orchestrator authentication | Local `appsettings.json`; transmitted to the Honeygain Orchestrator during execution | Retained until the user modifies or deletes the configuration file | No |
+| Honeygain e-mail address in operation logs | Associates automation events with the retrieved account | Configured NuciLog destinations, including `./logfile.log` by default | No automatic retention policy is defined | File storage can be deactivated |
 
 ### Data Locations
 
 | Platform or Scope | Location | Contents |
 |-------------------|----------|----------|
-| Application working directory | `./appsettings.json` | Honeygain credentials and runtime configuration. |
+| Application working directory | `./appsettings.json` | Orchestrator URL, API key, and runtime configuration. |
 | Application working directory | `./logfile.log` | Operational records when file production is enabled. |
 
 ## 🛠️ Development
@@ -167,7 +170,7 @@ For the detailed description of how the application handles privacy and personal
 ### Requirements
 
 - [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- A Honeygain account
+- A Honeygain Orchestrator service with at least one account whose pot has not been opened today
 - A Selenium-compatible browser and corresponding WebDriver
 
 ### Setup
@@ -180,7 +183,7 @@ cd honeygain-pot-opener
 dotnet restore
 ```
 
-Populate the credential placeholders in `appsettings.json` before executing the application.
+Populate the orchestrator URL and API key placeholders in `appsettings.json` before executing the application.
 
 ### Build
 
@@ -287,7 +290,8 @@ The repository contains detailed documentation for architecture, behaviour, conf
 | Symptom | Probable Cause | Resolution |
 |---------|----------------|------------|
 | Browser initialisation fails | No compatible browser and WebDriver can be initialised. | Install a compatible browser and corresponding WebDriver, then ensure they are accessible to the application. |
-| Authentication does not reach the dashboard | Credential placeholders remain, credentials are invalid, or Honeygain revised its login interface. | Verify `botSettings`, enable `debugSettings.isDebugMode`, and inspect the visible browser and logs. |
+| No account is processed | The orchestrator responded `404`, meaning that every account already opened its pot today, or the orchestrator settings are invalid. | No action is required for the `404` case; otherwise verify `orchestratorSettings` in `appsettings.json`. |
+| Authentication does not reach the dashboard | Retrieved credentials are invalid, or Honeygain revised its login interface. | Verify the account in the Honeygain Orchestrator, enable `debugSettings.isDebugMode`, and inspect the visible browser and logs. |
 | No reward is claimed | Honeygain does not present a claimable achievement reward. | No action is required; the application records a warning, omits a success event for that operation, and continues to the Lucky Pot. |
 | The Lucky Pot is not opened | The pot is unavailable or Honeygain revised its dashboard interface. | Confirm availability in the dashboard, enable debug mode, and inspect the operation log. |
 

@@ -78,26 +78,26 @@ public interface IWebProcessor
 
 ## Configuration Models
 
-### BotSettings
+### OrchestratorSettings
 
 **Assembly:** HoneygainPotOpener
 **Namespace:** HoneygainPotOpener.Configuration
 
 ```csharp
-public sealed class BotSettings
+public sealed class OrchestratorSettings
 {
-    public string EmailAddress { get; set; }
-    public string Password { get; set; }
+    public string Url { get; set; }
+    public string ApiKey { get; set; }
 
-    public bool HasValidCredentials { get; }
+    public bool HasValidConfiguration { get; }
 }
 ```
 
-**Configuration Section:** `botSettings`
+**Configuration Section:** `orchestratorSettings`
 **Binding:** One-time at startup, registered as singleton instance
-**Startup Validation:** `Program.Main` rejects a run when `HasValidCredentials` is `false`
+**Startup Validation:** `Program.Main` rejects a run when `HasValidConfiguration` is `false`
 
-**See:** [Configuration](../configuration.md#botsettings)
+**See:** [Configuration](../configuration.md#orchestratorSettings)
 
 ---
 

@@ -22,16 +22,16 @@ dotnet build HoneygainPotOpener.slnx -c Release
 cp HoneygainPotOpener/appsettings.json HoneygainPotOpener/appsettings.json.local
 
 # Edit with your credentials
-# Required: botSettings.emailAddress, botSettings.password
+# Required: orchestratorSettings.url, orchestratorSettings.apiKey
 # Optional: debugSettings.isDebugMode, nuciLoggerSettings.*
 ```
 
 **appsettings.json.example:**
 ```json
 {
-  "botSettings": {
-    "emailAddress": "your@email.com",
-    "password": "your-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "your-api-key"
   },
   "debugSettings": {
     "isDebugMode": false

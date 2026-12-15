@@ -69,9 +69,9 @@ publish/linux-x64/
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "[[HONEYGAIN_EMAIL_ADDRESS]]",
-    "password": "[[HONEYGAIN_PASSWORD]]"
+  "orchestratorSettings": {
+    "url": "[[HONEYGAIN_ORCHESTRATOR_URL]]",
+    "apiKey": "[[HONEYGAIN_ORCHESTRATOR_API_KEY]]"
   },
   "debugSettings": {
     "isDebugMode": false
@@ -88,9 +88,9 @@ publish/linux-x64/
 
 ```json
 {
-  "botSettings": {
-    "emailAddress": "actual@email.com",
-    "password": "actual-password"
+  "orchestratorSettings": {
+    "url": "https://orchestrator.example.com",
+    "apiKey": "actual-api-key"
   },
   "debugSettings": {
     "isDebugMode": false

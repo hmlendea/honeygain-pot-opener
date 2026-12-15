@@ -75,7 +75,7 @@
 
 ```csharp
 // 1. Add to settings class
-public sealed class BotSettings
+public sealed class OrchestratorSettings
 {
     public string EmailAddress { get; set; }
     public string Password { get; set; }
@@ -90,7 +90,7 @@ public sealed class BotSettings
 
 ```csharp
 // 1. Mark obsolete
-public sealed class BotSettings
+public sealed class OrchestratorSettings
 {
     public string EmailAddress { get; set; }
     public string Password { get; set; }
