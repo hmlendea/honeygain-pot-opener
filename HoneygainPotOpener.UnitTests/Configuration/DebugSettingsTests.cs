@@ -9,7 +9,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenDefaultConstructor_WhenCreatingInstance_ThenIsDebugModeIsFalse()
         {
-            DebugSettings settings = new DebugSettings();
+            DebugSettings settings = new();
 
             Assert.That(settings.IsDebugMode, Is.False);
         }
@@ -17,7 +17,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenIsDebugModeFalse_WhenAccessingIsHeadless_ThenReturnsTrue()
         {
-            DebugSettings settings = new DebugSettings { IsDebugMode = false };
+            DebugSettings settings = new() { IsDebugMode = false };
 
             Assert.That(settings.IsHeadless, Is.True);
         }
@@ -25,7 +25,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenIsDebugModeTrue_WhenAccessingIsHeadless_ThenReturnsFalse()
         {
-            DebugSettings settings = new DebugSettings { IsDebugMode = true };
+            DebugSettings settings = new() { IsDebugMode = true };
 
             Assert.That(settings.IsHeadless, Is.False);
         }
@@ -33,7 +33,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenInstance_WhenSettingIsDebugMode_ThenValueIsRetrieved()
         {
-            DebugSettings settings = new DebugSettings { IsDebugMode = true };
+            DebugSettings settings = new() { IsDebugMode = true };
 
             Assert.That(settings.IsDebugMode, Is.True);
         }
@@ -41,7 +41,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenDefaultConstructor_WhenCreatingInstance_ThenDriverPathsAreEmpty()
         {
-            DebugSettings settings = new DebugSettings();
+            DebugSettings settings = new();
 
             Assert.That(settings.ChromeBinaryPath, Is.EqualTo(string.Empty));
             Assert.That(settings.ChromeDriverPath, Is.EqualTo(string.Empty));
@@ -52,7 +52,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenInstance_WhenSettingDriverPaths_ThenValuesAreRetrieved()
         {
-            DebugSettings settings = new DebugSettings
+            DebugSettings settings = new()
             {
                 ChromeBinaryPath = "/usr/bin/chromium",
                 ChromeDriverPath = "/usr/lib/chromium/chromedriver",

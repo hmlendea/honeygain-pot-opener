@@ -10,7 +10,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenDefaultConstructor_WhenCreatingInstance_ThenPropertiesAreEmpty()
         {
-            OrchestratorSettings settings = new OrchestratorSettings();
+            OrchestratorSettings settings = new();
 
             Assert.That(settings.Url, Is.Empty);
             Assert.That(settings.ApiKey, Is.Empty);
@@ -19,7 +19,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenInstance_WhenSettingUrl_ThenValueIsRetrieved()
         {
-            OrchestratorSettings settings = new OrchestratorSettings { Url = "https://example.com" };
+            OrchestratorSettings settings = new() { Url = "https://example.com" };
 
             Assert.That(settings.Url, Is.EqualTo("https://example.com"));
         }
@@ -27,7 +27,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         [Test]
         public void GivenInstance_WhenSettingApiKey_ThenValueIsRetrieved()
         {
-            OrchestratorSettings settings = new OrchestratorSettings { ApiKey = "dummy-api-key" };
+            OrchestratorSettings settings = new() { ApiKey = "dummy-api-key" };
 
             Assert.That(settings.ApiKey, Is.EqualTo("dummy-api-key"));
         }
@@ -42,7 +42,7 @@ namespace HoneygainPotOpener.UnitTests.Configuration
             string apiKey,
             bool expectedIsValid)
         {
-            OrchestratorSettings settings = new OrchestratorSettings
+            OrchestratorSettings settings = new()
             {
                 Url = url,
                 ApiKey = apiKey

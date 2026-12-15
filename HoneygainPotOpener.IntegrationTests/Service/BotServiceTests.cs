@@ -35,7 +35,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             Select.ByXPath("//span[text()='Open Lucky Pot']/../../..");
 
         private static readonly DateTimeOffset PotOpenedAt =
-            new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
+            new(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
 
         private Mock<IWebProcessor> webProcessor = null!;
         private Mock<IOrchestratorClient> orchestratorClient = null!;

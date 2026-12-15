@@ -21,7 +21,7 @@ namespace HoneygainPotOpener.UnitTests.Service
     public sealed class BotServiceTests
     {
         private static readonly DateTimeOffset PotOpenedAt =
-            new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
+            new(2026, 12, 15, 10, 30, 0, TimeSpan.Zero);
 
         private Mock<IHoneygainProcessor> mockProcessor = null!;
         private Mock<IOrchestratorClient> mockOrchestratorClient = null!;
