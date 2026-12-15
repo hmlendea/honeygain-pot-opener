@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net.Http;
 using System.Threading;
 
@@ -96,6 +97,7 @@ namespace HoneygainPotOpener
                         $"Failed to start the web browser driver: {exception.Message}");
 
                     Environment.ExitCode = FailureExitCode;
+                    SaveCrashArtifacts(webDriver, debugSettings, loggerSettings);
                 }
                 catch (Exception exception)
                 {
@@ -103,6 +105,7 @@ namespace HoneygainPotOpener
                         $"Failed to start or run the bot: {exception.Message}");
 
                     Environment.ExitCode = FailureExitCode;
+                    SaveCrashArtifacts(webDriver, debugSettings, loggerSettings);
                 }
                 finally
                 {
@@ -141,12 +144,14 @@ namespace HoneygainPotOpener
                 LogFatalExceptions(logger, exception);
 
                 Environment.ExitCode = FailureExitCode;
+                SaveCrashArtifactsFromProvider(serviceProvider);
             }
             catch (Exception exception)
             {
                 logger.Fatal(Operation.Unknown, OperationStatus.Failure, exception);
 
                 Environment.ExitCode = FailureExitCode;
+                SaveCrashArtifactsFromProvider(serviceProvider);
             }
         }
 
@@ -192,6 +197,82 @@ namespace HoneygainPotOpener
                 .AddSingleton(TimeProvider.System)
                 .AddSingleton<IBotService, BotService>()
                 .BuildServiceProvider();
+
+        private static void SaveCrashArtifactsFromProvider(IServiceProvider serviceProvider)
+        {
+            IWebDriver? webDriver = serviceProvider.GetService<IWebDriver>();
+            DebugSettings debugSettings = serviceProvider.GetRequiredService<DebugSettings>();
+            NuciLoggerSettings loggerSettings = serviceProvider.GetRequiredService<NuciLoggerSettings>();
+
+            SaveCrashArtifacts(webDriver, debugSettings, loggerSettings);
+        }
+
+        private static void SaveCrashArtifacts(
+            IWebDriver? webDriver,
+            DebugSettings debugSettings,
+            NuciLoggerSettings loggerSettings)
+        {
+            TryRunCrashAction(() => SaveCrashScreenshot(webDriver, debugSettings, loggerSettings));
+            TryRunCrashAction(() => SaveCrashPage(webDriver, debugSettings, loggerSettings));
+        }
+
+        private static void TryRunCrashAction(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+            }
+        }
+
+        private static void SaveCrashScreenshot(
+            IWebDriver? webDriver,
+            DebugSettings debugSettings,
+            NuciLoggerSettings loggerSettings)
+        {
+            if (webDriver is null ||
+                !debugSettings.IsCrashScreenshotEnabled)
+            {
+                return;
+            }
+
+            string filePath = GetDebugFilePath(loggerSettings, debugSettings.CrashScreenshotFileName);
+
+            ((ITakesScreenshot)webDriver)
+                .GetScreenshot()
+                .SaveAsFile(filePath);
+        }
+
+        private static void SaveCrashPage(
+            IWebDriver? webDriver,
+            DebugSettings debugSettings,
+            NuciLoggerSettings loggerSettings)
+        {
+            if (webDriver is null ||
+                !debugSettings.IsCrashPageEnabled)
+            {
+                return;
+            }
+
+            string filePath = GetDebugFilePath(loggerSettings, debugSettings.CrashPageFileName);
+
+            File.WriteAllText(filePath, webDriver.PageSource);
+        }
+
+        private static string GetDebugFilePath(NuciLoggerSettings loggerSettings, string fileName)
+        {
+            string? directory = Path.GetDirectoryName(loggerSettings.LogFilePath);
+
+            if (directory is null)
+            {
+                directory = string.Empty;
+            }
+
+            return Path.Combine(directory, fileName);
+        }
 
         private static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
             .AddJsonFile("appsettings.json", true, true)

@@ -11,6 +11,8 @@
     "apiKey": "string"
   },
   "debugSettings": {
+    "crashScreenshotFileName": "string",
+    "crashPageFileName": "string",
     "isDebugMode": "boolean",
     "driverInitializationTimeoutSeconds": "integer"
   },
@@ -35,6 +37,10 @@
 
 | Key | Type | Required | Default | Description |
 |-----|------|----------|---------|-------------|
+| `crashScreenshotFileName` | string | No | `""` (template: `crash.png`) | Screenshot saved on an unhandled failure next to the log file; blank disables |
+| `crashPageFileName` | string | No | `""` (template: `crash.html`) | Page source saved on an unhandled failure next to the log file; blank disables |
+| `crashScreenshotFileName` | string | No | `""` (template: `crash.png`) | Screenshot saved on an unhandled failure next to the log file; blank disables |
+| `crashPageFileName` | string | No | `""` (template: `crash.html`) | Page source saved on an unhandled failure next to the log file; blank disables |
 | `isDebugMode` | boolean | No | `false` | `true` = visible browser, `false` = headless |
 | `chromeBinaryPath` | string | No | `""` | Explicit Chromium/Chrome binary; empty = auto-discovered. Set on Raspberry Pi (e.g. `/usr/bin/chromium`) |
 | `chromeDriverPath` | string | No | `""` | Explicit `chromedriver` binary; empty = Selenium Manager resolution. Set on Raspberry Pi (e.g. `/usr/lib/chromium/chromedriver`) |
@@ -43,6 +49,10 @@
 
 **Computed (not in config):**
 - `IsHeadless` = `!IsDebugMode` (in `DebugSettings` class)
+- `IsCrashScreenshotEnabled` = `CrashScreenshotFileName` is not blank
+- `IsCrashPageEnabled` = `CrashPageFileName` is not blank
+- `IsCrashScreenshotEnabled` = `CrashScreenshotFileName` is not blank
+- `IsCrashPageEnabled` = `CrashPageFileName` is not blank
 
 #### nuciLoggerSettings
 

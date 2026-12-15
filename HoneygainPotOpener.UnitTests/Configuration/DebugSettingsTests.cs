@@ -50,6 +50,36 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         }
 
         [Test]
+        public void GivenDefaultConstructor_WhenCreatingInstance_ThenCrashSavingIsDisabled()
+        {
+            DebugSettings settings = new();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(settings.CrashScreenshotFileName, Is.Empty);
+                Assert.That(settings.CrashPageFileName, Is.Empty);
+                Assert.That(settings.IsCrashScreenshotEnabled, Is.False);
+                Assert.That(settings.IsCrashPageEnabled, Is.False);
+            });
+        }
+
+        [Test]
+        public void GivenCrashFileNames_WhenAccessingEnabledProperties_ThenReturnsTrue()
+        {
+            DebugSettings settings = new()
+            {
+                CrashScreenshotFileName = "crash.png",
+                CrashPageFileName = "crash.html"
+            };
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(settings.IsCrashScreenshotEnabled, Is.True);
+                Assert.That(settings.IsCrashPageEnabled, Is.True);
+            });
+        }
+
+        [Test]
         public void GivenInstance_WhenSettingDriverPaths_ThenValuesAreRetrieved()
         {
             DebugSettings settings = new()

@@ -89,6 +89,10 @@ namespace HoneygainPotOpener.UnitTests
             Assert.Multiple(() =>
             {
                 Assert.That(typeof(DebugSettings).GetProperty("IsDebugMode")!.CanWrite, Is.True);
+                Assert.That(typeof(DebugSettings).GetProperty("CrashScreenshotFileName")!.CanWrite, Is.True);
+                Assert.That(typeof(DebugSettings).GetProperty("CrashPageFileName")!.CanWrite, Is.True);
+                Assert.That(typeof(DebugSettings).GetProperty("IsCrashScreenshotEnabled")!.CanWrite, Is.False);
+                Assert.That(typeof(DebugSettings).GetProperty("IsCrashPageEnabled")!.CanWrite, Is.False);
                 Assert.That(typeof(DebugSettings).GetProperty("IsHeadless")!.CanWrite, Is.False);
                 Assert.That(typeof(OrchestratorSettings).GetProperty("HasValidConfiguration")!.CanWrite, Is.False);
                 Assert.That(typeof(AccountCredentials).GetProperty("EmailAddress")!.CanWrite, Is.False);

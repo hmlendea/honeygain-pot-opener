@@ -113,6 +113,8 @@ The subsequent settings are recognised:
 |---------|-----|------|---------|----------|-------------|
 | `orchestratorSettings` | `url` | `string` | Placeholder value | Yes | Base URL of the Honeygain Orchestrator service. |
 | `orchestratorSettings` | `apiKey` | `string` | Placeholder value | Yes | API key used to authenticate with the Honeygain Orchestrator. |
+| `debugSettings` | `crashScreenshotFileName` | `string` | `crash.png` | No | File name for a browser screenshot saved on an unhandled failure; blank disables it. |
+| `debugSettings` | `crashPageFileName` | `string` | `crash.html` | No | File name for the browser page source saved on an unhandled failure; blank disables it. |
 | `debugSettings` | `isDebugMode` | `boolean` | `false` | No | Displays the automated browser when enabled; otherwise, automation is headless. |
 | `nuciLoggerSettings` | `logFilePath` | `string` | `./logfile.log` | No | Destination for file-based logs. |
 | `nuciLoggerSettings` | `minimumLevel` | `string` | `Info` | No | Minimum recorded logging level. |

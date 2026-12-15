@@ -254,7 +254,7 @@ The local process-to-file boundary and the browser-to-Honeygain boundary are the
 
 `HoneygainProcessor` reports unavailable reward and pot controls with `InvalidOperationException`; automation dependencies can raise additional exceptions. `BotService` catches every exception independently for login, reward, pot, and pot timestamp update operations. It records reward failures as warnings and the other operation failures as errors, then continues. The timestamp update runs only after a successful pot opening. Each method emits a success event after its `catch`, so a success record is currently not evidence that the browser operation completed.
 
-`Program` catches `AggregateException` and general exceptions only around service resolution and `IBotService.Run`, records fatal events, and terminates the WebDriver in `finally`. Configuration loading, WebDriver initialisation, container construction, and logger resolution occur before this guard. Failures during those phases can terminate directly, and a failure after driver creation but before entry into the guard can bypass explicit driver termination. No retry or compensating action is implemented.
+`Program` catches `AggregateException` and general exceptions only around service resolution and `IBotService.Run`, records fatal events, saves the crash screenshot and page (when enabled in `debugSettings`) next to the log file, and terminates the WebDriver in `finally`. Configuration loading, WebDriver initialisation, container construction, and logger resolution occur before this guard. Failures during those phases can terminate directly, and a failure after driver creation but before entry into the guard can bypass explicit driver termination. No retry or compensating action is implemented.
 
 ### Observability
 
@@ -267,7 +267,7 @@ The repository defines no metrics, traces, health endpoint, audit store, correla
 | Configuration Area | Source | Responsibility | Override or Secret Policy |
 |--------------------|--------|----------------|---------------------------|
 | `orchestratorSettings` | `appsettings.json` | Supplies the Honeygain Orchestrator URL and API key used to retrieve the next account. | No override provider or secret store is configured; populated values must remain local. |
-| `debugSettings` | `appsettings.json` | Selects visible debug automation versus headless execution. | No alternate source is configured. |
+| `debugSettings` | `appsettings.json` | Selects visible debug automation versus headless execution and the crash screenshot and page file names saved, when enabled, next to the log file on an unhandled failure. | No alternate source is configured. |
 | `nuciLoggerSettings` | `appsettings.json` | Selects log path, minimum level, and file output. | No alternate source is configured in this repository. |
 
 The JSON provider marks the file as optional and activates change monitoring. `OrchestratorSettings` and `DebugSettings` are nevertheless bound once and registered as singleton objects, so modifications do not refresh those objects during an active process. No environment or command-line configuration providers participate in precedence.
