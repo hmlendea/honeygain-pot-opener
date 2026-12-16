@@ -226,7 +226,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ## Invariants
 
-1. **Login always attempted first** — `BotService.Run()` calls `LogIn()` before other operations
+1. **Login always attempted first** — `BotService.RunAsync()` calls `LogIn()` before other operations
 2. **Credentials retrieved from the orchestrator** — `AccountCredentials.EmailAddress` and `Password` used directly; retrieval happens before any WebDriver is created, and an orchestrator `404` aborts the run with exit code 0
 3. **Cookie consent optional** — handled if present, skipped if not
 4. **Dashboard landmark required** — `#traffic-legend-container` visibility = success

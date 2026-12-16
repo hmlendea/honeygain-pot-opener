@@ -14,89 +14,139 @@ The composition root (`Program.cs`) is the single location where concrete implem
 4. **WebDriver Initialisation** — Creates `IWebDriver` before DI container construction
 5. **Service Registration** — Registers all services with explicit lifetimes
 6. **Startup Logging** — Records `Operation.StartUp` via `NuciLogger`
-7. **Orchestration Invocation** — Resolves and calls `IBotService.Run()` and reads its `ExecutionReport`
-8. **Exit Code Assignment** — Sets `Environment.ExitCode` from the report outcome
+7. **Orchestration Invocation** — Resolves and calls `IBotService.RunAsync()` and reads its `ExecutionReport`
+8. **Exit Code Assignment** — Sets the `Main` return value from the report outcome
 9. **Error Handling** — Catches exceptions, logs fatal events, and sets a failure exit code
 10. **Resource Cleanup** — Calls `webDriver.Quit()` in `finally`
 
 ### Code Walkthrough
 
 ```csharp
-private static void Main()
+public static async Task<int> Main()
 {
     // 1. Load configuration
-    IConfiguration config = LoadConfiguration();
+    IConfiguration configuration = LoadConfiguration();
 
     // 2. Create and bind settings objects
-    OrchestratorSettings orchestratorSettings = new();
-    DebugSettings debugSettings = new();
-    config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
-    config.Bind(nameof(DebugSettings), debugSettings);
+    OrchestratorSettings orchestratorSettings = LoadOrchestratorSettings(configuration);
+    DebugSettings debugSettings = LoadDebugSettings(configuration);
+    NuciLoggerSettings loggerSettings = LoadLoggerSettings(configuration);
+    ILogger logger = new NuciLogger(loggerSettings);
 
     // 3. Reject incomplete credentials before starting a browser
     if (!orchestratorSettings.HasValidConfiguration)
     {
         Console.Error.WriteLine(
             "The Honeygain account credentials are missing from the configuration.");
-        Environment.ExitCode = FailureExitCode;
-        return;
+
+        return FailureExitCode;
     }
 
-    // 4. Initialise WebDriver BEFORE DI container
-    IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
+    using HttpClient httpClient = HttpClientCreator.Create();
+
+    return await RetrieveCredentialsAndRunAsync(
+        configuration,
+        orchestratorSettings,
+        debugSettings,
+        loggerSettings,
+        logger,
+        httpClient).ConfigureAwait(false);
+}
+
+private static async Task<int> ExecuteAsync(
+    IConfiguration configuration,
+    OrchestratorSettings orchestratorSettings,
+    DebugSettings debugSettings,
+    NuciLoggerSettings loggerSettings,
+    AccountCredentials credentials,
+    HttpClient httpClient)
+{
+    IWebDriverFactory webDriverFactory = new WebDriverFactory(debugSettings);
+    IWebDriver? webDriver = null;
 
     try
     {
-        IServiceProvider serviceProvider = BuildServiceProvider(
-            config, orchestratorSettings, debugSettings, webDriver);
+        // 4. Initialise WebDriver BEFORE DI container
+        webDriver = await webDriverFactory.CreateAsync(CancellationToken.None).ConfigureAwait(false);
 
-        RunBot(serviceProvider);
+        IServiceProvider serviceProvider = BuildServiceProvider(
+            configuration,
+            orchestratorSettings,
+            debugSettings,
+            loggerSettings,
+            credentials,
+            httpClient,
+            webDriver);
+
+        return await RunBotAsync(serviceProvider).ConfigureAwait(false);
+    }
+    catch (Exception exception)
+    {
+        Console.Error.WriteLine(
+            $"Failed to start or run the bot: {exception.Message}");
+
+        return FailureExitCode;
     }
     finally
     {
         // 5. Always quit driver
-        webDriver.Quit();
+        webDriver?.Quit();
     }
 }
 
-private static void RunBot(IServiceProvider serviceProvider)
+private static async Task<int> RunBotAsync(IServiceProvider serviceProvider)
 {
     ILogger logger = serviceProvider.GetRequiredService<ILogger>();
-    logger.Info(Operation.StartUp, "Application started");
+    logger.Info(Operation.StartUp, OperationStatus.Started, "Application started");
 
     try
     {
-        ExecutionReport report = serviceProvider.GetRequiredService<IBotService>().Run();
-        Environment.ExitCode = ResolveExitCode(report);
+        ExecutionReport report = await serviceProvider
+            .GetRequiredService<IBotService>()
+            .RunAsync()
+            .ConfigureAwait(false);
+
+        return ResolveExitCode(report);
     }
     catch (AggregateException exception)
     {
         LogFatalExceptions(logger, exception);
-        Environment.ExitCode = FailureExitCode;
     }
     catch (Exception exception)
     {
-        logger.Fatal(Operation.Unknown, OperationStatus.Failure, exception);
-        Environment.ExitCode = FailureExitCode;
+        logger.Fatal(Operation.StartUp, OperationStatus.Failure, exception);
     }
+
+    SaveCrashArtifactsFromProvider(serviceProvider);
+
+    return FailureExitCode;
 }
 
 private static IServiceProvider BuildServiceProvider(
-    IConfiguration config,
+    IConfiguration configuration,
     OrchestratorSettings orchestratorSettings,
     DebugSettings debugSettings,
+    NuciLoggerSettings loggerSettings,
+    AccountCredentials credentials,
+    HttpClient httpClient,
     IWebDriver webDriver) => new ServiceCollection()
-        .AddNuciLoggerSettings(config)
+        .AddNuciLoggerSettings(configuration)
+        .AddSingleton(TimeProvider.System)
         .AddSingleton(orchestratorSettings)
         .AddSingleton(debugSettings)
+        .AddSingleton(loggerSettings)
+        .AddSingleton(credentials)
+        .AddSingleton(httpClient)
         .AddSingleton<ILogger, NuciLogger>()
         .AddSingleton(webDriver)
         .AddTransient<IWebProcessor, SeleniumWebProcessor>()
         .AddSingleton<IHoneygainProcessor, HoneygainProcessor>()
+        .AddSingleton<IOrchestratorClient, OrchestratorClient>()
         .AddSingleton<IBotService, BotService>()
         .BuildServiceProvider();
 
 private static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
     .AddJsonFile("appsettings.json", true, true)  // optional, reloadOnChange
     .Build();
 ```
@@ -117,7 +167,7 @@ private static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
 
 #### WebDriver Initialisation Before DI
 ```csharp
-IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
+IWebDriver webDriver = await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None);
 // ... then ServiceCollection
 ```
 - Fails fast if no browser/driver available
@@ -143,7 +193,7 @@ webDriver.Quit();
 
 #### Exit Code Reflects Execution
 ```csharp
-Environment.ExitCode = ResolveExitCode(report);
+return ResolveExitCode(report);
 ```
 - `0` when `ExecutionReport.IsSuccessful` is `true`
 - `1` when an unexpected operation failed or an exception escaped the guard

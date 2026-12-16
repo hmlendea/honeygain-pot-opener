@@ -160,7 +160,7 @@ Dependency updates are proposed by Dependabot through `.github/dependabot.yml`, 
 |--------|--------|
 | **Severity** | Low |
 | **CVSS** | 3.1 (AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L) |
-| **Location** | `BotService.Run()` |
+| **Location** | `BotService.RunAsync()` |
 | **Impact** | Transient network/Selenium issues cause operation failure |
 | **Current Mitigation** | External scheduler re-invokes |
 | **Recommended Mitigation** | Configurable retry with backoff |

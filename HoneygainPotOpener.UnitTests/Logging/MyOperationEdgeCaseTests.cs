@@ -49,7 +49,7 @@ namespace HoneygainPotOpener.UnitTests.Logging
                 Assert.Multiple(() =>
                 {
                     Assert.That(operation, Is.Not.SameAs(another));
-                    Assert.That(operation.Equals(another), Is.False);
+                    Assert.That(operation, Is.Not.EqualTo(another));
                     Assert.That(operation.Name, Is.EqualTo(another.Name));
                 });
             }
@@ -74,10 +74,10 @@ namespace HoneygainPotOpener.UnitTests.Logging
 
             Assert.Multiple(() =>
             {
-                Assert.That(operation.Equals((Operation?)null), Is.False);
-                Assert.That(operation.Equals("OpenPot"), Is.False);
-                Assert.That(operation.Equals(42), Is.False);
-                Assert.That(operation.Equals(operation), Is.True);
+                Assert.That(operation, Is.Not.EqualTo((Operation?)null));
+                Assert.That(operation, Is.Not.EqualTo((object)"OpenPot"));
+                Assert.That(operation, Is.Not.EqualTo((object)42));
+                Assert.That(operation, Is.EqualTo(operation));
             });
         }
 

@@ -57,15 +57,15 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [TearDown]
-        public void TearDown() => serviceProvider.Dispose();
+        public async Task TearDown() => serviceProvider.Dispose();
 
         [Test]
-        public void GivenAFullyAvailableDashboard_WhenRunning_ThenTheReportIsSuccessful()
+        public async Task GivenAFullyAvailableDashboard_WhenRunning_ThenTheReportIsSuccessful()
         {
             ConfigureLogin(true);
             ConfigureDashboard(true, true);
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -76,12 +76,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenNoRewardAndNoPot_WhenRunning_ThenOnlyThePotFailureIsReported()
+        public async Task GivenNoRewardAndNoPot_WhenRunning_ThenOnlyThePotFailureIsReported()
         {
             ConfigureLogin(false);
             ConfigureDashboard(false, false);
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -94,7 +94,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenAllOperationsFailing_WhenRunning_ThenTheLoginRewardAndPotFailuresAreReported()
+        public async Task GivenAllOperationsFailing_WhenRunning_ThenTheLoginRewardAndPotFailuresAreReported()
         {
             ConfigureLogin(false);
             webProcessor.Setup(processor => processor.GoToUrl(HoneygainProcessor.LogInUrl))
@@ -109,7 +109,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 .Callback(() => interactions.Add("Inspect pot"))
                 .Returns(false);
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -131,12 +131,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenAPotIsOpened_WhenRunning_ThenTheTimestampUsesTheInjectedClock()
+        public async Task GivenAPotIsOpened_WhenRunning_ThenTheTimestampUsesTheInjectedClock()
         {
             ConfigureLogin(false);
             ConfigureDashboard(true, true);
 
-            botService.Run();
+            await botService.RunAsync();
 
             orchestratorClient.Verify(
                 client => client.UpdatePotLastOpenedAtAsync(
@@ -147,12 +147,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenAPotIsOpened_WhenRunning_ThenTheTimestampIsReportedBeforeThePotIsClosed()
+        public async Task GivenAPotIsOpened_WhenRunning_ThenTheTimestampIsReportedBeforeThePotIsClosed()
         {
             ConfigureLogin(false);
             ConfigureDashboard(true, true);
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.That(
                 interactions,
@@ -166,12 +166,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenNoPotAvailable_WhenRunning_ThenTheTimestampIsNeverSent()
+        public async Task GivenNoPotAvailable_WhenRunning_ThenTheTimestampIsNeverSent()
         {
             ConfigureLogin(false);
             ConfigureDashboard(true, false);
 
-            botService.Run();
+            await botService.RunAsync();
 
             orchestratorClient.Verify(
                 client => client.UpdatePotLastOpenedAtAsync(
@@ -182,13 +182,13 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenAnAdditionalFreshService_WhenRunning_ThenThePipelineIsRepeatable()
+        public async Task GivenAnAdditionalFreshService_WhenRunning_ThenThePipelineIsRepeatable()
         {
             ConfigureLogin(true);
             ConfigureDashboard(true, true);
 
-            ExecutionReport first = botService.Run();
-            ExecutionReport second = botService.Run();
+            ExecutionReport first = await botService.RunAsync();
+            ExecutionReport second = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -198,12 +198,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenAnInjectedLogger_WhenRunning_ThenTheCredentialsAreMaskedInLogInformation()
+        public async Task GivenAnInjectedLogger_WhenRunning_ThenTheCredentialsAreMaskedInLogInformation()
         {
             ConfigureLogin(false);
             ConfigureDashboard(true, true);
 
-            botService.Run();
+            await botService.RunAsync();
 
             logger.Verify(log => log.Info(
                 It.IsAny<Operation>(),
@@ -218,12 +218,12 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenAnInjectedClock_WhenRunning_ThenTheClockIsOnlyConsultedForTheTimestamp()
+        public async Task GivenAnInjectedClock_WhenRunning_ThenTheClockIsOnlyConsultedForTheTimestamp()
         {
             ConfigureLogin(false);
             ConfigureDashboard(true, true);
 
-            botService.Run();
+            await botService.RunAsync();
 
             orchestratorClient.Verify(
                 client => client.UpdatePotLastOpenedAtAsync(
@@ -241,7 +241,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         [TestCase(false, true, false)]
         [TestCase(false, false, true)]
         [TestCase(false, false, false)]
-        public void GivenDashboardAvailability_WhenRunning_ThenThePipelineHandlesEveryOperation(
+        public async Task GivenDashboardAvailability_WhenRunning_ThenThePipelineHandlesEveryOperation(
             bool hasCookies,
             bool hasReward,
             bool hasPot)
@@ -264,7 +264,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 expectedInteractions.Add("Update pot timestamp");
             }
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.That(interactions, Is.EqualTo(expectedInteractions));
             VerifyLogging(false, !hasReward, !hasPot);
@@ -272,7 +272,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenNavigationFailure_WhenRunning_ThenRewardsAndPotAreStillProcessed()
+        public async Task GivenNavigationFailure_WhenRunning_ThenRewardsAndPotAreStillProcessed()
         {
             InvalidOperationException exception = new("The dashboard is unavailable.");
             webProcessor.Setup(processor => processor.GoToUrl(HoneygainProcessor.LogInUrl))
@@ -280,7 +280,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 .Throws(exception);
             ConfigureDashboard(true, true);
 
-            Assert.That(() => botService.Run(), Throws.Nothing);
+            Assert.That(async () => await botService.RunAsync(), Throws.Nothing);
             Assert.That(
                 interactions,
                 Is.EqualTo(new[]
@@ -295,7 +295,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenRewardClickFailure_WhenRunning_ThenThePotIsStillOpened()
+        public async Task GivenRewardClickFailure_WhenRunning_ThenThePotIsStillOpened()
         {
             InvalidOperationException exception = new("The reward button is unavailable.");
             ConfigureLogin(false);
@@ -307,7 +307,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             expectedInteractions.AddRange(
                 ["Inspect reward", "Claim reward", "Wait for pot", "Inspect pot", "Open pot", "Update pot timestamp"]);
 
-            Assert.That(() => botService.Run(), Throws.Nothing);
+            Assert.That(async () => await botService.RunAsync(), Throws.Nothing);
             Assert.That(interactions, Is.EqualTo(expectedInteractions));
             VerifyLogging(false, true, false);
             logger.Verify(log => log.Warn(
@@ -319,7 +319,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenPotWaitFailure_WhenRunning_ThenTheFailureIsLoggedWithoutClicking()
+        public async Task GivenPotWaitFailure_WhenRunning_ThenTheFailureIsLoggedWithoutClicking()
         {
             InvalidOperationException exception = new("The pot did not become visible.");
             ConfigureLogin(false);
@@ -332,7 +332,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             List<string> expectedInteractions = BuildLoginInteractions(false);
             expectedInteractions.AddRange(["Inspect reward", "Wait for pot"]);
 
-            Assert.That(() => botService.Run(), Throws.Nothing);
+            Assert.That(async () => await botService.RunAsync(), Throws.Nothing);
             Assert.That(interactions, Is.EqualTo(expectedInteractions));
             orchestratorClient.Verify(
                 client => client.UpdatePotLastOpenedAtAsync(
@@ -510,7 +510,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
                 });
 
         [Test]
-        public void GivenPotOpened_WhenUpdatingTimestampFails_ThenTheFailureIsLogged()
+        public async Task GivenPotOpened_WhenUpdatingTimestampFails_ThenTheFailureIsLogged()
         {
             InvalidOperationException exception = new("The orchestrator is unavailable.");
             ConfigureLogin(false);
@@ -526,7 +526,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             expectedInteractions.AddRange(
                 ["Inspect reward", "Claim reward", "Wait for pot", "Inspect pot", "Open pot", "Update pot timestamp"]);
 
-            Assert.That(() => botService.Run(), Throws.Nothing);
+            Assert.That(async () => await botService.RunAsync(), Throws.Nothing);
             Assert.That(interactions, Is.EqualTo(expectedInteractions));
             VerifyLogging(false, false, false, true);
             VerifyError(MyOperation.UpdatePotLastOpenedAt, exception);

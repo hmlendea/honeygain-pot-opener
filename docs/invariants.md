@@ -9,7 +9,7 @@ These properties **always hold** for the current implementation. They are not co
 | # | Invariant | Evidence |
 |---|-----------|----------|
 | 1 | Process runs exactly once per invocation | `Program.Main` calls `Run()` once, no loops |
-| 2 | Operations execute in fixed order: LogIn → ClaimReward → OpenPot | `BotService.Run()` sequence |
+| 2 | Operations execute in fixed order: LogIn → ClaimReward → OpenPot | `BotService.RunAsync()` sequence |
 | 3 | Each operation logs exactly 2 events: Started, then Success or Failure | `BotService.ExecuteOperation` |
 | 4 | ClaimReward failure logs at Warn level and is expected; LogIn/OpenPot at Error level and are recorded | `BotService` failure policy |
 | 5 | WebDriver.Quit() called in finally block | `Program.Main` finally |
@@ -33,7 +33,7 @@ These properties **always hold** for the current implementation. They are not co
 |---|-----------|----------|
 | 14 | Every operation log includes `Username` LogInfo (email) | `BotService.ExecuteOperation` creates `logInfos` |
 | 15 | Password never passed to logger | No code path includes password in `LogInfo` |
-| 16 | StartUp logged before any operation | `Program.RunBot` → logger → `IBotService.Run()` |
+| 16 | StartUp logged before any operation | `Program.RunBotAsync` → logger → `IBotService.RunAsync()` |
 | 17 | Fatal only logged in Program.Main guard | `BotService` never calls `logger.Fatal` |
 | 18 | Log level minimum = Info (configurable but default) | `nuciLoggerSettings.minimumLevel` |
 | 19 | Success is logged only for completed operations | `BotService.ExecuteOperation` returns after `LogFailure` |

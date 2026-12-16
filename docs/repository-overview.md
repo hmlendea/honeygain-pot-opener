@@ -31,7 +31,7 @@ The application **does not** include:
 
 ### Process Entry Point
 - **File:** `HoneygainPotOpener/Program.cs`
-- **Method:** `private static void Main()`
+- **Method:** `public static async Task<int> Main()`
 - **Arguments:** None declared
 - **Exit Codes:** `0` on success; `1` on an unexpected operation failure, a guarded exception, or incomplete credentials
 
@@ -39,7 +39,7 @@ The application **does not** include:
 - **Interface:** `HoneygainPotOpener.Service.IBotService`
 - **Implementation:** `HoneygainPotOpener.Service.BotService`
 - **Method:** `ExecutionReport Run()`
-- **Invocation:** Called once from `Program.RunBot` after DI resolution; the returned `ExecutionReport` determines the exit code
+- **Invocation:** Called once from `Program.RunBotAsync` after DI resolution; the returned `ExecutionReport` determines the exit code
 
 ### Integration Entry Point
 - **Interface:** `HoneygainPotOpener.Processors.IHoneygainProcessor`
@@ -48,7 +48,7 @@ The application **does not** include:
   - `void LogIn()`
   - `void ClaimReward()`
   - `void OpenPot()`
-- **Invocation:** Called sequentially by `BotService.Run()`
+- **Invocation:** Called sequentially by `BotService.RunAsync()`
 
 ## Principal Capabilities
 

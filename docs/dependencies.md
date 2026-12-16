@@ -179,7 +179,7 @@ services.AddNuciLoggerSettings(config)
 // Web automation
 services.AddSingleton<IWebProcessor>(sp =>
 {
-    IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
+    IWebDriver webDriver = await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None);
     return new SeleniumWebProcessor(driver);
 });
 

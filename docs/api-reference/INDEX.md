@@ -15,7 +15,7 @@ This application is a **console application** with **no HTTP API, no controllers
 ```csharp
 public interface IBotService
 {
-    ExecutionReport Run();
+    Task<ExecutionReport> RunAsync();
 }
 ```
 
@@ -115,7 +115,7 @@ public sealed class ExecutionReport
 }
 ```
 
-**Lifetime:** Returned by `IBotService.Run()`; not registered in the container
+**Lifetime:** Returned by `IBotService.RunAsync()`; not registered in the container
 **Behaviour:** `FailedOperations` lists operations that failed unexpectedly. `IsSuccessful` is `true` when that collection is empty. `Program.ResolveExitCode` maps `IsSuccessful` to the process exit code.
 
 **See:** [Components: Application Services](../components/application-services.md#botservice)

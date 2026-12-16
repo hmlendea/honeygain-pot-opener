@@ -126,15 +126,8 @@ namespace HoneygainPotOpener.ArchitectureTests
             {
                 Assert.That(document.Text.Contains("Is.EqualTo(true)", StringComparison.Ordinal), Is.False,
                     $"{document.FileName} must not compare booleans with Is.EqualTo(true).");
-                // Known violations (reported): DebugSettingsTests use Is.EqualTo(string.Empty).
-                // Narrowly scoped: enforce Is.Empty in fixtures that already comply.
-                string[] knownEmptyViolations = ["DebugSettingsTests.cs"];
-
-                if (!knownEmptyViolations.Contains(document.FileName))
-                {
-                    Assert.That(document.Text.Contains("Is.EqualTo(string.Empty)", StringComparison.Ordinal), Is.False,
-                        $"{document.FileName} must use Is.Empty for empty strings.");
-                }
+                Assert.That(document.Text.Contains("Is.EqualTo(string.Empty)", StringComparison.Ordinal), Is.False,
+                    $"{document.FileName} must use Is.Empty for empty strings.");
             }
         }
 

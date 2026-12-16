@@ -6,7 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using NuciAPI.Client;
+using NuciAPI.Requests;
 using NuciAPI.Responses;
+
 using NuciLog.Core;
 
 using HoneygainPotOpener.Configuration;
@@ -24,9 +26,12 @@ namespace HoneygainPotOpener.Service
         private const string InvalidAccountMessage =
             "The orchestrator did not return a valid Honeygain account.";
 
+        private const string MissingUpdateConfirmationMessage =
+            "The orchestrator did not confirm the pot opening timestamp update.";
+
         private static string NextPotEndpoint => "/Accounts/next-pot";
 
-        private static string PotLastOpenedAtEndpoint(string emailAddress)
+        private static string PotLastOpenedAtEndpointOf(string emailAddress)
             => string.Concat(
                 "/Accounts/",
                 Uri.EscapeDataString(emailAddress),
@@ -35,52 +40,21 @@ namespace HoneygainPotOpener.Service
         public async Task<AccountCredentials?> GetNextPotAccountAsync(
             CancellationToken cancellationToken)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(settings.Url);
-            ArgumentException.ThrowIfNullOrWhiteSpace(settings.ApiKey);
-            ArgumentNullException.ThrowIfNull(httpClient);
-            cancellationToken.ThrowIfCancellationRequested();
+            ValidateCommonDependencies(cancellationToken);
 
             logger.Info(MyOperation.RetrieveCredentials, OperationStatus.Started);
 
-            INuciApiClient apiClient = new NuciApiClient(settings.Url, httpClient);
-            NuciApiResponse? response;
-
-            try
-            {
-                response = await apiClient
-                    .SendRequestAsync<GetNextPotRequest, GetNextPotResponse>(
-                        HttpMethod.Get,
-                        new GetNextPotRequest(),
-                        CreateAuthorisationInfo(),
-                        NextPotEndpoint)
-                    .ConfigureAwait(false);
-            }
-            catch (JsonException exception)
-            {
-                logger.Error(
-                    MyOperation.RetrieveCredentials,
-                    OperationStatus.Failure,
-                    exception);
-
-                response = null;
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                logger.Error(
-                    MyOperation.RetrieveCredentials,
-                    OperationStatus.Failure,
-                    exception);
-
-                throw;
-            }
+            // The API client must not be disposed: its disposal frees the injected HttpClient.
+            NuciApiClient apiClient = new(settings.Url, httpClient);
+            NuciApiResponse? response = await SendRequestAsync<GetNextPotRequest, GetNextPotResponse>(
+                apiClient,
+                HttpMethod.Get,
+                new GetNextPotRequest(),
+                NextPotEndpoint).ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (response is NuciApiErrorResponse errorResponse
-                && string.Equals(
-                    errorResponse.Code,
-                    NuciApiResponseCodes.ErrorCodes.NotFound,
-                    StringComparison.Ordinal))
+            if (IsNotFoundResponse(response))
             {
                 logger.Info(
                     MyOperation.RetrieveCredentials,
@@ -90,34 +64,7 @@ namespace HoneygainPotOpener.Service
                 return null;
             }
 
-            if (response is not GetNextPotResponse account
-                || !account.IsSuccessful)
-            {
-                InvalidOperationException exception = new(
-                    InvalidAccountMessage);
-
-                logger.Error(
-                    MyOperation.RetrieveCredentials,
-                    OperationStatus.Failure,
-                    exception);
-
-                throw exception;
-            }
-
-            if (string.IsNullOrWhiteSpace(account.Email)
-                || string.IsNullOrWhiteSpace(account.Password))
-            {
-                InvalidOperationException exception = new(
-                    InvalidAccountMessage);
-
-                logger.Error(
-                    MyOperation.RetrieveCredentials,
-                    OperationStatus.Failure,
-                    exception);
-
-                throw exception;
-            }
-
+            GetNextPotResponse account = GetValidAccount(response);
             IEnumerable<LogInfo> logInfos = [new(MyLogInfoKey.Username, account.Email)];
 
             logger.Info(
@@ -134,42 +81,114 @@ namespace HoneygainPotOpener.Service
             CancellationToken cancellationToken)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(emailAddress);
+            ValidateCommonDependencies(cancellationToken);
+
+            // The API client must not be disposed: its disposal frees the injected HttpClient.
+            NuciApiClient apiClient = new(settings.Url, httpClient);
+            NuciApiResponse? response = await SendRequestAsync<
+                UpdatePotLastOpenedAtRequest,
+                NuciApiSuccessResponse>(
+                    apiClient,
+                    HttpMethod.Put,
+                    new UpdatePotLastOpenedAtRequest
+                    {
+                        PotLastOpenedAt = potLastOpenedAt
+                    },
+                    PotLastOpenedAtEndpointOf(emailAddress)).ConfigureAwait(false);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (response is not NuciApiSuccessResponse)
+            {
+                throw new InvalidOperationException(MissingUpdateConfirmationMessage);
+            }
+        }
+
+        private static bool IsNotFoundResponse(NuciApiResponse? response)
+            => response is NuciApiErrorResponse errorResponse &&
+                string.Equals(
+                    errorResponse.Code,
+                    NuciApiResponseCodes.ErrorCodes.NotFound,
+                    StringComparison.Ordinal);
+
+        private GetNextPotResponse GetValidAccount(NuciApiResponse? response)
+        {
+            GetNextPotResponse? account = response as GetNextPotResponse;
+
+            if (account is null || !account.IsSuccessful)
+            {
+                throw LogAndCreateInvalidAccountException();
+            }
+
+            if (string.IsNullOrWhiteSpace(account.Email))
+            {
+                throw LogAndCreateInvalidAccountException();
+            }
+
+            if (string.IsNullOrWhiteSpace(account.Password))
+            {
+                throw LogAndCreateInvalidAccountException();
+            }
+
+            return account;
+        }
+
+        private InvalidOperationException LogAndCreateInvalidAccountException()
+        {
+            InvalidOperationException exception = new(InvalidAccountMessage);
+
+            logger.Error(
+                MyOperation.RetrieveCredentials,
+                OperationStatus.Failure,
+                exception);
+
+            return exception;
+        }
+
+        private async Task<NuciApiResponse?> SendRequestAsync<TRequest, TResponse>(
+            INuciApiClient apiClient,
+            HttpMethod method,
+            TRequest request,
+            string endpoint)
+            where TRequest : NuciApiRequest
+            where TResponse : NuciApiResponse
+        {
+            try
+            {
+                return await apiClient
+                    .SendRequestAsync<TRequest, TResponse>(
+                        method,
+                        request,
+                        CreateAuthorisationInfo(),
+                        endpoint)
+                    .ConfigureAwait(false);
+            }
+            catch (JsonException exception)
+            {
+                logger.Error(
+                    MyOperation.RetrieveCredentials,
+                    OperationStatus.Failure,
+                    exception);
+
+                return null;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.Error(
+                    MyOperation.RetrieveCredentials,
+                    OperationStatus.Failure,
+                    exception);
+
+                throw;
+            }
+        }
+
+        private void ValidateCommonDependencies(CancellationToken cancellationToken)
+        {
             ArgumentException.ThrowIfNullOrWhiteSpace(settings.Url);
             ArgumentException.ThrowIfNullOrWhiteSpace(settings.ApiKey);
             ArgumentNullException.ThrowIfNull(httpClient);
             cancellationToken.ThrowIfCancellationRequested();
-
-            INuciApiClient apiClient = new NuciApiClient(settings.Url, httpClient);
-            NuciApiResponse? response;
-
-            try
-            {
-                response = await apiClient
-                    .SendRequestAsync<
-                        UpdatePotLastOpenedAtRequest,
-                        NuciApiSuccessResponse>(
-                        HttpMethod.Put,
-                        new UpdatePotLastOpenedAtRequest
-                        {
-                            PotLastOpenedAt = potLastOpenedAt
-                        },
-                        CreateAuthorisationInfo(),
-                        PotLastOpenedAtEndpoint(emailAddress))
-                    .ConfigureAwait(false);
-            }
-            catch (JsonException)
-            {
-                response = null;
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (response is NuciApiErrorResponse
-                || response is not NuciApiSuccessResponse)
-            {
-                throw new InvalidOperationException(
-                    "The orchestrator did not confirm the pot opening timestamp update.");
-            }
         }
 
         private NuciApiRequestAuthorisationInfo CreateAuthorisationInfo()

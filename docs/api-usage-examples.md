@@ -35,12 +35,12 @@ config.Bind(nameof(DebugSettings), debugSettings);
 if (!orchestratorSettings.HasValidConfiguration)
 {
     Console.Error.WriteLine("The Honeygain account credentials are missing from the configuration.");
-    Environment.ExitCode = 1;
+    return 1;
     return;
 }
 
 // 3. Initialise WebDriver
-IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
+IWebDriver webDriver = await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None);
 
 // 4. Configure DI
 IServiceProvider serviceProvider = new ServiceCollection()
@@ -60,8 +60,8 @@ ILogger logger = serviceProvider.GetRequiredService<ILogger>();
 try
 {
     logger.Info(Operation.StartUp, "Application started");
-    ExecutionReport report = serviceProvider.GetRequiredService<IBotService>().Run();
-    Environment.ExitCode = report.IsSuccessful ? 0 : 1;
+    ExecutionReport report = serviceProvider.await serviceProvider.GetRequiredService<IBotService>().RunAsync();
+    return report.IsSuccessful ? 0 : 1;
 }
 catch (AggregateException exception)
 {
@@ -70,12 +70,12 @@ catch (AggregateException exception)
         logger.Fatal(Operation.Unknown, OperationStatus.Failure, innerException);
     }
 
-    Environment.ExitCode = 1;
+    return 1;
 }
 catch (Exception exception)
 {
     logger.Fatal(Operation.Unknown, OperationStatus.Failure, exception);
-    Environment.ExitCode = 1;
+    return 1;
 }
 finally
 {
@@ -166,7 +166,7 @@ OrchestratorSettings orchestratorSettings = new()
 BotService botService = new(mockProcessor.Object, orchestratorSettings, mockLogger.Object);
 
 // Execute
-ExecutionReport report = botService.Run();
+ExecutionReport report = await botService.RunAsync();
 
 // Verify sequence and outcome
 mockProcessor.Verify(p => p.LogIn(), Times.Once);

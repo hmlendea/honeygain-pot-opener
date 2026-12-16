@@ -172,7 +172,7 @@ dotnet test HoneygainPotOpener.slnx -c Release
 
 1. Add method to `IHoneygainProcessor` and `HoneygainProcessor`
 2. Add `Operation` constant to `MyOperation`
-3. Add call in `BotService.Run()` with try/catch/logging
+3. Add call in `BotService.RunAsync()` with try/catch/logging
 4. Add tests in `HoneygainProcessorTests` and `BotServiceTests`
 5. Update documentation
 

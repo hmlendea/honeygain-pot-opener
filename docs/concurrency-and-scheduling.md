@@ -7,7 +7,7 @@
 The application is **strictly single-threaded**:
 
 - `Program.Main` runs on the main thread
-- `IBotService.Run()` executes synchronously
+- `IBotService.RunAsync()` executes synchronously
 - All `IWebProcessor` calls are blocking
 - No `async`/`await`, no `Task`, no `ThreadPool` usage
 
@@ -72,7 +72,7 @@ Initialise WebDriver (sync, blocking)  ← ~2-5 seconds
 DI Container Build (sync, blocking)
     │
     ▼
-BotService.Run()
+BotService.RunAsync()
     │
     ├─► LogIn()          ← ~10-30 seconds (network + page loads)
     │     ├─► GoToUrl
@@ -161,11 +161,11 @@ Process Exit
 | 0 | Completed with no unexpected operation failure (expected reward absence is not a failure) | Success — schedule next run |
 | 1 | Unexpected operation failure (`LogIn` or `OpenPot`), guarded exception, or incomplete credentials | Alert — investigate |
 
-**Current:** `Program.Main` assigns `Environment.ExitCode` from `ExecutionReport.IsSuccessful` and from the guarded exception handlers.
+**Current:** `Program.Main` assigns the `Main` return value from `ExecutionReport.IsSuccessful` and from the guarded exception handlers.
 
 ### Rationale
 
-The exit code is derived from the `ExecutionReport` that `IBotService.Run` returns. `ClaimReward` failing is treated as an expected condition and does not affect the exit code, whereas `LogIn` and `OpenPot` failures do, because they represent an incomplete automation pass.
+The exit code is derived from the `ExecutionReport` that `IBotService.RunAsync` returns. `ClaimReward` failing is treated as an expected condition and does not affect the exit code, whereas `LogIn` and `OpenPot` failures do, because they represent an incomplete automation pass.
 
 ### Scheduler Health Checks
 
@@ -189,7 +189,7 @@ public class BotHostedService : BackgroundService
         while (!stoppingToken.IsCancellationRequested)
         {
             // Run once
-            botService.Run();
+            await botService.RunAsync();
 
             // Wait 24h (configurable)
             await Task.Delay(TimeSpan.FromHours(24), stoppingToken);
@@ -204,7 +204,7 @@ public class BotHostedService : BackgroundService
 // Simple but blocks thread
 while (true)
 {
-    botService.Run();
+    await botService.RunAsync();
     Thread.Sleep(TimeSpan.FromHours(24));
 }
 ```

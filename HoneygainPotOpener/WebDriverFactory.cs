@@ -1,6 +1,8 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 
 using NuciWeb.HTTP;
 
@@ -12,31 +14,43 @@ using HoneygainPotOpener.Configuration;
 
 namespace HoneygainPotOpener
 {
-    public sealed class WebDriverFactory
+    public sealed class WebDriverFactory : IWebDriverFactory
     {
-        private const int DefaultPageLoadTimeoutSeconds = 90;
-
-        private const int DefaultDriverInitializationTimeoutSeconds = 120;
+        private const int DefaultBrowserHeight = 1080;
 
         private const int DefaultBrowserWidth = 1920;
 
-        private const int DefaultBrowserHeight = 1080;
+        private const int DefaultDriverInitializationTimeoutSeconds = 120;
+
+        private const int DefaultPageLoadTimeoutSeconds = 90;
 
         private readonly DebugSettings debugSettings;
 
+        private readonly IUserAgentFetcher userAgentFetcher;
+
         public WebDriverFactory(DebugSettings debugSettings)
+            : this(debugSettings, new UserAgentFetcher())
         {
-            this.debugSettings = debugSettings;
         }
 
-        public IWebDriver Create()
+        public WebDriverFactory(DebugSettings debugSettings, IUserAgentFetcher userAgentFetcher)
         {
+            this.debugSettings = debugSettings;
+            this.userAgentFetcher = userAgentFetcher;
+        }
+
+        public async Task<IWebDriver> CreateAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (File.Exists("/usr/bin/geckodriver"))
             {
                 return CreateFirefoxDriver();
             }
 
-            return CreateChromeDriver();
+            string userAgent = await userAgentFetcher.GetUserAgent().ConfigureAwait(false);
+
+            return CreateChromeDriver(userAgent);
         }
 
         private IWebDriver CreateFirefoxDriver()
@@ -50,7 +64,7 @@ namespace HoneygainPotOpener
             options.AddArgument($"--width={DefaultBrowserWidth}");
             options.AddArgument($"--height={DefaultBrowserHeight}");
 
-            if (!debugSettings.IsDebugMode)
+            if (debugSettings.IsHeadless)
             {
                 Environment.SetEnvironmentVariable("MOZ_HEADLESS", "1");
                 Environment.SetEnvironmentVariable("MOZ_DISABLE_CONTENT_SANDBOX", "1");
@@ -63,26 +77,29 @@ namespace HoneygainPotOpener
                 options.SetPreference("media.navigator.video.enabled", false);
             }
 
-            FirefoxDriverService service = FirefoxDriverService.CreateDefaultService();
-            service.SuppressInitialDiagnosticInformation = true;
-            service.HideCommandPromptWindow = true;
-            service.LogLevel = FirefoxDriverLogLevel.Error;
-
             if (!string.IsNullOrWhiteSpace(debugSettings.FirefoxBinaryPath))
             {
                 options.BinaryLocation = debugSettings.FirefoxBinaryPath;
             }
 
+            FirefoxDriverService service = FirefoxDriverService.CreateDefaultService();
+            service.SuppressInitialDiagnosticInformation = true;
+            service.HideCommandPromptWindow = true;
+            service.LogLevel = FirefoxDriverLogLevel.Error;
+
             ConfigureInitializationTimeout(service);
 
-            FirefoxDriver driver = new(service, options, TimeSpan.FromSeconds(DefaultPageLoadTimeoutSeconds));
+            FirefoxDriver driver = new(
+                service,
+                options,
+                TimeSpan.FromSeconds(DefaultPageLoadTimeoutSeconds));
 
             ConfigureDriver(driver);
 
             return driver;
         }
 
-        private IWebDriver CreateChromeDriver()
+        private IWebDriver CreateChromeDriver(string userAgent)
         {
             ChromeOptions options = new()
             {
@@ -103,9 +120,9 @@ namespace HoneygainPotOpener
             options.AddArgument("--no-first-run");
             options.AddArgument("--no-default-browser-check");
             options.AddArgument($"--window-size={DefaultBrowserWidth},{DefaultBrowserHeight}");
-            options.AddArgument($"--user-agent={new UserAgentFetcher().GetUserAgent().Result}");
+            options.AddArgument($"--user-agent={userAgent}");
 
-            if (!debugSettings.IsDebugMode)
+            if (debugSettings.IsHeadless)
             {
                 options.AddArgument("--headless=new");
                 options.AddArgument("--blink-settings=imagesEnabled=false");
@@ -119,7 +136,10 @@ namespace HoneygainPotOpener
 
             ChromeDriverService service = CreateChromeDriverService();
 
-            ChromeDriver driver = new(service, options, TimeSpan.FromSeconds(DefaultPageLoadTimeoutSeconds));
+            ChromeDriver driver = new(
+                service,
+                options,
+                TimeSpan.FromSeconds(DefaultPageLoadTimeoutSeconds));
 
             ConfigureDriver(driver);
 
@@ -128,19 +148,7 @@ namespace HoneygainPotOpener
 
         private ChromeDriverService CreateChromeDriverService()
         {
-            ChromeDriverService service;
-
-            if (!string.IsNullOrWhiteSpace(debugSettings.ChromeDriverPath))
-            {
-                service = ChromeDriverService.CreateDefaultService(
-                    Path.GetDirectoryName(debugSettings.ChromeDriverPath),
-                    Path.GetFileName(debugSettings.ChromeDriverPath));
-            }
-            else
-            {
-                service = ChromeDriverService.CreateDefaultService();
-            }
-
+            ChromeDriverService service = CreateChromeDriverServiceFromConfiguredPath();
             service.SuppressInitialDiagnosticInformation = true;
             service.HideCommandPromptWindow = true;
 
@@ -149,12 +157,28 @@ namespace HoneygainPotOpener
             return service;
         }
 
+        private ChromeDriverService CreateChromeDriverServiceFromConfiguredPath()
+        {
+            if (string.IsNullOrWhiteSpace(debugSettings.ChromeDriverPath))
+            {
+                return ChromeDriverService.CreateDefaultService();
+            }
+
+            return ChromeDriverService.CreateDefaultService(
+                Path.GetDirectoryName(debugSettings.ChromeDriverPath),
+                Path.GetFileName(debugSettings.ChromeDriverPath));
+        }
+
         private void ConfigureInitializationTimeout(DriverService service)
         {
-            service.InitializationTimeout = TimeSpan.FromSeconds(
-                debugSettings.DriverInitializationTimeoutSeconds > 0
-                    ? debugSettings.DriverInitializationTimeoutSeconds
-                    : DefaultDriverInitializationTimeoutSeconds);
+            int timeoutSeconds = debugSettings.DriverInitializationTimeoutSeconds;
+
+            if (timeoutSeconds <= 0)
+            {
+                timeoutSeconds = DefaultDriverInitializationTimeoutSeconds;
+            }
+
+            service.InitializationTimeout = TimeSpan.FromSeconds(timeoutSeconds);
         }
 
         private static void ConfigureDriver(IWebDriver driver)

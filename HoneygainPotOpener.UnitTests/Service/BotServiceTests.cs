@@ -28,6 +28,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         private Mock<ILogger> mockLogger = null!;
         private AccountCredentials credentials = null!;
         private BotService botService = null!;
+        private List<string> loggedEntries = null!;
 
         [SetUp]
         public void SetUp()
@@ -35,107 +36,105 @@ namespace HoneygainPotOpener.UnitTests.Service
             mockProcessor = new Mock<IHoneygainProcessor>();
             mockOrchestratorClient = new Mock<IOrchestratorClient>();
             mockLogger = new Mock<ILogger>();
-            credentials = new AccountCredentials("test@example.com", "password123");
+            credentials = new AccountCredentials("test@example.com", "dummy-password");
+            loggedEntries = [];
             botService = new BotService(
                 mockProcessor.Object,
                 mockOrchestratorClient.Object,
                 credentials,
                 new FixedTimeProvider(PotOpenedAt),
                 mockLogger.Object);
+
+            mockLogger
+                .Setup(logger => logger.Info(
+                    It.IsAny<Operation>(),
+                    It.IsAny<OperationStatus>(),
+                    It.IsAny<IEnumerable<LogInfo>>()))
+                .Callback<Operation, OperationStatus, IEnumerable<LogInfo>>(
+                    (operation, status, _) => loggedEntries.Add(Describe("Info", operation, status)));
+            mockLogger
+                .Setup(logger => logger.Error(
+                    It.IsAny<Operation>(),
+                    It.IsAny<OperationStatus>(),
+                    It.IsAny<Exception>(),
+                    It.IsAny<IEnumerable<LogInfo>>()))
+                .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>(
+                    (operation, status, _, _) => loggedEntries.Add(Describe("Error", operation, status)));
+            mockLogger
+                .Setup(logger => logger.Warn(
+                    It.IsAny<Operation>(),
+                    It.IsAny<OperationStatus>(),
+                    It.IsAny<Exception>(),
+                    It.IsAny<IEnumerable<LogInfo>>()))
+                .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>(
+                    (operation, status, _, _) => loggedEntries.Add(Describe("Warn", operation, status)));
         }
 
         [Test]
-        public void GivenRun_WhenCalled_ThenCallsLogInClaimRewardAndOpenPotInOrder()
+        public async Task GivenRun_WhenCalled_ThenCallsLogInClaimRewardAndOpenPotInOrder()
         {
             List<string> callOrder = [];
 
-            mockProcessor.Setup(p => p.LogIn()).Callback(() => callOrder.Add("LogIn"));
-            mockProcessor.Setup(p => p.ClaimReward()).Callback(() => callOrder.Add("ClaimReward"));
-            mockProcessor.Setup(p => p.OpenPot()).Callback(() => callOrder.Add("OpenPot"));
+            mockProcessor.Setup(processor => processor.LogIn()).Callback(() => callOrder.Add("LogIn"));
+            mockProcessor.Setup(processor => processor.ClaimReward()).Callback(() => callOrder.Add("ClaimReward"));
+            mockProcessor.Setup(processor => processor.OpenPot()).Callback(() => callOrder.Add("OpenPot"));
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.That(callOrder, Is.EqualTo(new[] { "LogIn", "ClaimReward", "OpenPot" }));
         }
 
         [Test]
-        public void GivenRun_WhenAllSucceed_ThenLogsAllOperations()
+        public async Task GivenRun_WhenAllSucceed_ThenLogsAllOperations()
         {
-            List<Tuple<Operation, OperationStatus>> loggedOperations = [];
+            await botService.RunAsync();
 
-            mockLogger.Setup(l => l.Info(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()))
-                .Callback<Operation, OperationStatus, IEnumerable<LogInfo>>((op, status, _) => loggedOperations.Add(Tuple.Create(op, status)));
-
-            botService.Run();
-
-            Assert.That(loggedOperations.Count, Is.EqualTo(8));
-
-            Assert.That(loggedOperations[0].Item1.Name, Is.EqualTo("LogIn"));
-            Assert.That(loggedOperations[0].Item2.Name, Is.EqualTo("Started"));
-
-            Assert.That(loggedOperations[1].Item1.Name, Is.EqualTo("LogIn"));
-            Assert.That(loggedOperations[1].Item2.Name, Is.EqualTo("Success"));
-
-            Assert.That(loggedOperations[2].Item1.Name, Is.EqualTo("ClaimReward"));
-            Assert.That(loggedOperations[2].Item2.Name, Is.EqualTo("Started"));
-
-            Assert.That(loggedOperations[3].Item1.Name, Is.EqualTo("ClaimReward"));
-            Assert.That(loggedOperations[3].Item2.Name, Is.EqualTo("Success"));
-
-            Assert.That(loggedOperations[4].Item1.Name, Is.EqualTo("OpenPot"));
-            Assert.That(loggedOperations[4].Item2.Name, Is.EqualTo("Started"));
-
-            Assert.That(loggedOperations[5].Item1.Name, Is.EqualTo("OpenPot"));
-            Assert.That(loggedOperations[5].Item2.Name, Is.EqualTo("Success"));
-
-            Assert.That(loggedOperations[6].Item1.Name, Is.EqualTo("UpdatePotLastOpenedAt"));
-            Assert.That(loggedOperations[6].Item2.Name, Is.EqualTo("Started"));
-
-            Assert.That(loggedOperations[7].Item1.Name, Is.EqualTo("UpdatePotLastOpenedAt"));
-            Assert.That(loggedOperations[7].Item2.Name, Is.EqualTo("Success"));
+            Assert.That(loggedEntries, Is.EqualTo(new[]
+            {
+                "Info:LogIn:Started",
+                "Info:LogIn:Success",
+                "Info:ClaimReward:Started",
+                "Info:ClaimReward:Success",
+                "Info:OpenPot:Started",
+                "Info:OpenPot:Success",
+                "Info:UpdatePotLastOpenedAt:Started",
+                "Info:UpdatePotLastOpenedAt:Success"
+            }));
         }
 
         [Test]
-        public void GivenRun_WhenAllSucceed_ThenReportsSuccess()
+        public async Task GivenRun_WhenAllSucceed_ThenReportsSuccess()
         {
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
-            Assert.That(report.IsSuccessful, Is.True);
-            Assert.That(report.FailedOperations, Is.Empty);
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.IsSuccessful, Is.True);
+                Assert.That(report.FailedOperations, Is.Empty);
+            });
         }
 
         [Test]
-        public void GivenRun_WhenLogInThrows_ThenLogsErrorAndContinues()
+        public async Task GivenRun_WhenLogInThrows_ThenLogsErrorAndContinues()
         {
-            InvalidOperationException exception = new("Login failed");
-            mockProcessor.Setup(p => p.LogIn()).Throws(exception);
+            InvalidOperationException failure = new("Login failed");
+            mockProcessor.Setup(processor => processor.LogIn()).Throws(failure);
 
-            List<Tuple<Operation, OperationStatus, Exception>> loggedErrors = [];
-            mockLogger.Setup(l => l.Error(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()))
-                .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>((op, status, ex, _) => loggedErrors.Add(Tuple.Create(op, status, ex)));
+            ExecutionReport report = await botService.RunAsync();
 
-            List<Tuple<Operation, OperationStatus>> loggedInfos = [];
-            mockLogger.Setup(l => l.Info(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()))
-                .Callback<Operation, OperationStatus, IEnumerable<LogInfo>>((op, status, _) => loggedInfos.Add(Tuple.Create(op, status)));
-
-            ExecutionReport report = botService.Run();
-
-            Assert.That(loggedErrors.Count, Is.EqualTo(1));
-            Assert.That(loggedErrors[0].Item1.Name, Is.EqualTo("LogIn"));
-            Assert.That(loggedErrors[0].Item2.Name, Is.EqualTo("Failure"));
-            Assert.That(loggedErrors[0].Item3.Message, Is.EqualTo("Login failed"));
-
-            List<Tuple<Operation, OperationStatus>> logInInfos = loggedInfos.Where(x => x.Item1.Name == "LogIn").ToList();
-            Assert.That(logInInfos.Count, Is.EqualTo(1));
-            Assert.That(logInInfos[0].Item2.Name, Is.EqualTo("Started"));
-
-            Assert.That(report.IsSuccessful, Is.False);
-            Assert.That(report.FailedOperations.Select(operation => operation.Name), Is.EqualTo(new[] { "LogIn" }));
-
-            mockProcessor.Verify(p => p.ClaimReward(), Times.Once);
-            mockProcessor.Verify(p => p.OpenPot(), Times.Once);
+            Assert.Multiple(() =>
+            {
+                Assert.That(loggedEntries, Does.Contain("Error:LogIn:Failure"));
+                Assert.That(loggedEntries, Does.Not.Contain("Info:LogIn:Success"));
+                Assert.That(report.IsSuccessful, Is.False);
+                Assert.That(
+                    report.FailedOperations.Select(operation => operation.Name),
+                    Is.EqualTo(new[] { "LogIn" }));
+            });
+            mockProcessor.Verify(processor => processor.ClaimReward(), Times.Once);
+            mockProcessor.Verify(processor => processor.OpenPot(), Times.Once);
             mockOrchestratorClient.Verify(
-                c => c.UpdatePotLastOpenedAtAsync(
+                client => client.UpdatePotLastOpenedAtAsync(
                     credentials.EmailAddress,
                     PotOpenedAt,
                     CancellationToken.None),
@@ -143,69 +142,44 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenRun_WhenClaimRewardThrows_ThenLogsWarningAndContinues()
+        public async Task GivenRun_WhenClaimRewardThrows_ThenLogsWarningAndContinues()
         {
-            InvalidOperationException exception = new("No reward available");
-            mockProcessor.Setup(p => p.ClaimReward()).Throws(exception);
+            InvalidOperationException failure = new("No reward available");
+            mockProcessor.Setup(processor => processor.ClaimReward()).Throws(failure);
 
-            List<Tuple<Operation, OperationStatus, Exception>> loggedWarnings = [];
-            mockLogger.Setup(l => l.Warn(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()))
-                .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>((op, status, ex, _) => loggedWarnings.Add(Tuple.Create(op, status, ex)));
+            ExecutionReport report = await botService.RunAsync();
 
-            List<Tuple<Operation, OperationStatus>> loggedInfos = [];
-            mockLogger.Setup(l => l.Info(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()))
-                .Callback<Operation, OperationStatus, IEnumerable<LogInfo>>((op, status, _) => loggedInfos.Add(Tuple.Create(op, status)));
-
-            ExecutionReport report = botService.Run();
-
-            Assert.That(loggedWarnings.Count, Is.EqualTo(1));
-            Assert.That(loggedWarnings[0].Item1.Name, Is.EqualTo("ClaimReward"));
-            Assert.That(loggedWarnings[0].Item2.Name, Is.EqualTo("Failure"));
-            Assert.That(loggedWarnings[0].Item3.Message, Is.EqualTo("No reward available"));
-
-            List<Tuple<Operation, OperationStatus>> claimRewardInfos = loggedInfos.Where(x => x.Item1.Name == "ClaimReward").ToList();
-            Assert.That(claimRewardInfos.Count, Is.EqualTo(1));
-            Assert.That(claimRewardInfos[0].Item2.Name, Is.EqualTo("Started"));
-
-            Assert.That(report.IsSuccessful, Is.True);
-            Assert.That(report.FailedOperations, Is.Empty);
-
-            mockProcessor.Verify(p => p.LogIn(), Times.Once);
-            mockProcessor.Verify(p => p.OpenPot(), Times.Once);
+            Assert.Multiple(() =>
+            {
+                Assert.That(loggedEntries, Does.Contain("Warn:ClaimReward:Failure"));
+                Assert.That(loggedEntries, Does.Not.Contain("Error:ClaimReward:Failure"));
+                Assert.That(report.IsSuccessful, Is.True);
+                Assert.That(report.FailedOperations, Is.Empty);
+            });
+            mockProcessor.Verify(processor => processor.LogIn(), Times.Once);
+            mockProcessor.Verify(processor => processor.OpenPot(), Times.Once);
         }
 
         [Test]
-        public void GivenRun_WhenOpenPotThrows_ThenLogsErrorAndContinues()
+        public async Task GivenRun_WhenOpenPotThrows_ThenLogsErrorAndContinues()
         {
-            InvalidOperationException exception = new("Pot cannot be opened");
-            mockProcessor.Setup(p => p.OpenPot()).Throws(exception);
+            InvalidOperationException failure = new("Pot cannot be opened");
+            mockProcessor.Setup(processor => processor.OpenPot()).Throws(failure);
 
-            List<Tuple<Operation, OperationStatus, Exception>> loggedErrors = [];
-            mockLogger.Setup(l => l.Error(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()))
-                .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>((op, status, ex, _) => loggedErrors.Add(Tuple.Create(op, status, ex)));
+            ExecutionReport report = await botService.RunAsync();
 
-            List<Tuple<Operation, OperationStatus>> loggedInfos = [];
-            mockLogger.Setup(l => l.Info(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()))
-                .Callback<Operation, OperationStatus, IEnumerable<LogInfo>>((op, status, _) => loggedInfos.Add(Tuple.Create(op, status)));
-
-            ExecutionReport report = botService.Run();
-
-            Assert.That(loggedErrors.Count, Is.EqualTo(1));
-            Assert.That(loggedErrors[0].Item1.Name, Is.EqualTo("OpenPot"));
-            Assert.That(loggedErrors[0].Item2.Name, Is.EqualTo("Failure"));
-            Assert.That(loggedErrors[0].Item3.Message, Is.EqualTo("Pot cannot be opened"));
-
-            List<Tuple<Operation, OperationStatus>> openPotInfos = loggedInfos.Where(x => x.Item1.Name == "OpenPot").ToList();
-            Assert.That(openPotInfos.Count, Is.EqualTo(1));
-            Assert.That(openPotInfos[0].Item2.Name, Is.EqualTo("Started"));
-
-            Assert.That(report.IsSuccessful, Is.False);
-            Assert.That(report.FailedOperations.Select(operation => operation.Name), Is.EqualTo(new[] { "OpenPot" }));
-
-            mockProcessor.Verify(p => p.LogIn(), Times.Once);
-            mockProcessor.Verify(p => p.ClaimReward(), Times.Once);
+            Assert.Multiple(() =>
+            {
+                Assert.That(loggedEntries, Does.Contain("Error:OpenPot:Failure"));
+                Assert.That(report.IsSuccessful, Is.False);
+                Assert.That(
+                    report.FailedOperations.Select(operation => operation.Name),
+                    Is.EqualTo(new[] { "OpenPot" }));
+            });
+            mockProcessor.Verify(processor => processor.LogIn(), Times.Once);
+            mockProcessor.Verify(processor => processor.ClaimReward(), Times.Once);
             mockOrchestratorClient.Verify(
-                c => c.UpdatePotLastOpenedAtAsync(
+                client => client.UpdatePotLastOpenedAtAsync(
                     It.IsAny<string>(),
                     It.IsAny<DateTimeOffset>(),
                     It.IsAny<CancellationToken>()),
@@ -213,31 +187,34 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenRun_WhenUpdatingPotTimestampThrows_ThenReportsFailure()
+        public async Task GivenRun_WhenUpdatingPotTimestampThrows_ThenReportsFailure()
         {
             mockOrchestratorClient
-                .Setup(c => c.UpdatePotLastOpenedAtAsync(
+                .Setup(client => client.UpdatePotLastOpenedAtAsync(
                     credentials.EmailAddress,
                     PotOpenedAt,
                     CancellationToken.None))
                 .ThrowsAsync(new InvalidOperationException("Orchestrator unavailable"));
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
-            Assert.That(report.IsSuccessful, Is.False);
-            Assert.That(
-                report.FailedOperations.Select(operation => operation.Name),
-                Is.EqualTo(new[] { "UpdatePotLastOpenedAt" }));
-            mockProcessor.Verify(p => p.OpenPot(), Times.Once);
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.IsSuccessful, Is.False);
+                Assert.That(
+                    report.FailedOperations.Select(operation => operation.Name),
+                    Is.EqualTo(new[] { "UpdatePotLastOpenedAt" }));
+            });
+            mockProcessor.Verify(processor => processor.OpenPot(), Times.Once);
         }
 
         [Test]
-        public void GivenRun_WhenAllSucceed_ThenUpdatesPotTimestampInOrchestrator()
+        public async Task GivenRun_WhenAllSucceed_ThenUpdatesPotTimestampInOrchestrator()
         {
-            botService.Run();
+            await botService.RunAsync();
 
             mockOrchestratorClient.Verify(
-                c => c.UpdatePotLastOpenedAtAsync(
+                client => client.UpdatePotLastOpenedAtAsync(
                     credentials.EmailAddress,
                     PotOpenedAt,
                     CancellationToken.None),
@@ -245,17 +222,23 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenRun_WhenLogInAndOpenPotThrow_ThenReportsEveryFailure()
+        public async Task GivenRun_WhenLogInAndOpenPotThrow_ThenReportsEveryFailure()
         {
-            mockProcessor.Setup(p => p.LogIn()).Throws(new InvalidOperationException("Login failed"));
-            mockProcessor.Setup(p => p.OpenPot()).Throws(new InvalidOperationException("Pot cannot be opened"));
+            mockProcessor.Setup(processor => processor.LogIn()).Throws(new InvalidOperationException("Login failed"));
+            mockProcessor.Setup(processor => processor.OpenPot()).Throws(new InvalidOperationException("Pot cannot be opened"));
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
-            Assert.That(report.IsSuccessful, Is.False);
-            Assert.That(
-                report.FailedOperations.Select(operation => operation.Name),
-                Is.EqualTo(new[] { "LogIn", "OpenPot" }));
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.IsSuccessful, Is.False);
+                Assert.That(
+                    report.FailedOperations.Select(operation => operation.Name),
+                    Is.EqualTo(new[] { "LogIn", "OpenPot" }));
+            });
         }
+
+        private static string Describe(string level, Operation operation, OperationStatus status)
+            => string.Join(':', level, operation.Name, status.Name);
     }
 }

@@ -2,6 +2,8 @@ namespace HoneygainPotOpener.Configuration
 {
     public sealed class DebugSettings
     {
+        public static string SectionName => "debugSettings";
+
         public string CrashScreenshotFileName { get; set; } = string.Empty;
 
         public string CrashPageFileName { get; set; } = string.Empty;

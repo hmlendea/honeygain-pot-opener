@@ -71,7 +71,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
 
             Assert.That(credentials!.EmailAddress, Is.EqualTo("dummy@example.com"));
 
-            ExecutionReport report = serviceProvider.GetRequiredService<IBotService>().Run();
+            ExecutionReport report = await serviceProvider.GetRequiredService<IBotService>().RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -144,13 +144,13 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenACompleteBotRun_WhenRunning_ThenTheTimestampRequestTargetsTheFetchedAccount()
+        public async Task GivenACompleteBotRun_WhenRunning_ThenTheTimestampRequestTargetsTheFetchedAccount()
         {
             ConfigureSuccessfulFlow();
             serviceProvider = BuildServiceProvider(new AccountCredentials("dummy@example.com", "dummy-password"), httpClient, webProcessor.Object, logger.Object);
             ConfigureLogging();
 
-            ExecutionReport report = serviceProvider.GetRequiredService<IBotService>().Run();
+            ExecutionReport report = await serviceProvider.GetRequiredService<IBotService>().RunAsync();
 
             string body = handler.Request!.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
 
@@ -167,13 +167,13 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenACompleteBotRun_WhenInspectingTheReport_ThenNoFailuresAreRecorded()
+        public async Task GivenACompleteBotRun_WhenInspectingTheReport_ThenNoFailuresAreRecorded()
         {
             ConfigureSuccessfulFlow();
             serviceProvider = BuildServiceProvider(new AccountCredentials("dummy@example.com", "dummy-password"), httpClient, webProcessor.Object, logger.Object);
             ConfigureLogging();
 
-            ExecutionReport report = serviceProvider.GetRequiredService<IBotService>().Run();
+            ExecutionReport report = await serviceProvider.GetRequiredService<IBotService>().RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -183,7 +183,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
         }
 
         [Test]
-        public void GivenLoginFailure_WhenRunningThePipeline_ThenTheFailureIsReported()
+        public async Task GivenLoginFailure_WhenRunningThePipeline_ThenTheFailureIsReported()
         {
             InvalidOperationException exception = new("Navigation failed.");
             webProcessor.Setup(processor => processor.GoToUrl(HoneygainProcessor.LogInUrl))
@@ -201,7 +201,7 @@ namespace HoneygainPotOpener.IntegrationTests.Service
             serviceProvider = BuildServiceProvider(new AccountCredentials("dummy@example.com", "dummy-password"), httpClient, webProcessor.Object, logger.Object);
             ConfigureLogging();
 
-            ExecutionReport report = serviceProvider.GetRequiredService<IBotService>().Run();
+            ExecutionReport report = await serviceProvider.GetRequiredService<IBotService>().RunAsync();
 
             Assert.Multiple(() =>
             {

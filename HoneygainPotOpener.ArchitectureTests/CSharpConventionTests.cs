@@ -157,17 +157,10 @@ namespace HoneygainPotOpener.ArchitectureTests
                         $"{document.FileName} must not contain '{directive}'.");
                 }
 
-                // Known violation (reported, not silently waived): WebDriverFactory.ConfigureInitializationTimeout
-                // uses a ternary for the timeout fallback. Flagged here as a narrowly scoped exception.
-                string[] ternaryAllowlist = ["WebDriverFactory.cs"];
-
-                if (!ternaryAllowlist.Contains(document.FileName))
-                {
-                    Assert.That(
-                        document.Unit.DescendantNodes().OfType<ConditionalExpressionSyntax>(),
-                        Is.Empty,
-                        $"{document.FileName} must not use ternary conditional expressions.");
-                }
+                Assert.That(
+                    document.Unit.DescendantNodes().OfType<ConditionalExpressionSyntax>(),
+                    Is.Empty,
+                    $"{document.FileName} must not use ternary conditional expressions.");
 
                 Assert.That(
                     document.Unit.DescendantNodes().OfType<TupleExpressionSyntax>(),
@@ -334,15 +327,8 @@ namespace HoneygainPotOpener.ArchitectureTests
                 .Select(d => d.Stem)
                 .ToHashSet();
 
-            string[] exemptStems = ["Program", "WebDriverFactory"];
-
             foreach (SourceDocument document in SourceDocuments.Production)
             {
-                if (exemptStems.Contains(document.Stem))
-                {
-                    continue;
-                }
-
                 TypeDeclarationSyntax? type = Types(document).SingleOrDefault(x => x is ClassDeclarationSyntax);
 
                 if (type is null)

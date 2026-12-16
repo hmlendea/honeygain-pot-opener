@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -106,7 +107,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         {
             foreach (string text in AllProjectTexts)
             {
-                var document = XDocumentString(text);
+                XDocument document = XDocumentString(text);
 
                 Assert.That(ProjectFiles.ElementValue(document, "ImplicitUsings"), Is.EqualTo("disable"),
                     "Each project must declare <ImplicitUsings>disable</ImplicitUsings>.");
@@ -141,16 +142,10 @@ namespace HoneygainPotOpener.ArchitectureTests
 
             foreach ((string name, string text) in testProjects)
             {
-                var document = XDocumentString(text);
+                XDocument document = XDocumentString(text);
 
                 Assert.That(ProjectFiles.ElementValue(document, "IsTestProject"), Is.EqualTo("true"), $"{name} must declare IsTestProject.");
-
-                // Known violation (reported): HoneygainPotOpener.UnitTests.csproj omits ExcludeFromCodeCoverage.
-                // Narrowly scoped here so the remaining projects are still enforced.
-                if (name != "UnitTests")
-                {
-                    Assert.That(ProjectFiles.ElementValue(document, "ExcludeFromCodeCoverage"), Is.EqualTo("true"), $"{name} must declare ExcludeFromCodeCoverage.");
-                }
+                Assert.That(ProjectFiles.ElementValue(document, "ExcludeFromCodeCoverage"), Is.EqualTo("true"), $"{name} must declare ExcludeFromCodeCoverage.");
             }
         }
 
@@ -277,7 +272,7 @@ namespace HoneygainPotOpener.ArchitectureTests
             }
         }
 
-        private static System.Xml.Linq.XDocument XDocumentString(string text)
-            => System.Xml.Linq.XDocument.Parse(text);
+        private static XDocument XDocumentString(string text)
+            => XDocument.Parse(text);
     }
 }

@@ -69,7 +69,7 @@ namespace HoneygainPotOpener.UnitTests
                 Assert.That(typeof(IHoneygainProcessor).GetMethods().Select(method => method.Name).OrderBy(name => name, StringComparer.Ordinal),
                     Is.EqualTo(new[] { "ClaimReward", "LogIn", "OpenPot" }));
                 Assert.That(typeof(IBotService).GetMethods().Select(method => method.Name),
-                    Is.EqualTo(new[] { "Run" }));
+                    Is.EqualTo(new[] { "RunAsync" }));
                 Assert.That(typeof(IOrchestratorClient).GetMethods().Select(method => method.Name).OrderBy(name => name, StringComparer.Ordinal),
                     Is.EqualTo(new[] { "GetNextPotAccountAsync", "UpdatePotLastOpenedAtAsync" }));
             });

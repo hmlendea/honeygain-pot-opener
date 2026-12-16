@@ -36,11 +36,7 @@ namespace HoneygainPotOpener.ArchitectureTests
         [Test]
         public void GivenProductionSources_WhenChecked_ThenFilesEndWithAnEmptyLine()
         {
-            // Known violations (reported): several production files lack a trailing empty line.
-            // Scoped narrowly to files that currently comply, so regressions are still caught.
-            string[] knownNonCompliant = ["MyLogInfoKey.cs", "MyOperation.cs"];
-
-            foreach (SourceDocument document in SourceDocuments.Production.Where(d => !knownNonCompliant.Contains(d.FileName)))
+            foreach (SourceDocument document in SourceDocuments.Production)
             {
                 Assert.That(
                     document.Text.EndsWith("\n", StringComparison.Ordinal),

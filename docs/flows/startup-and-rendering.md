@@ -42,7 +42,7 @@ OrchestratorClient.GetNextPotAccountAsync()   (GET /Accounts/next-pot)
     ├─► failure ──► Console.Error message → ExitCode 1 → return
     │
     ▼
-new WebDriverFactory(debugSettings).Create()
+await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)
     │
     ├─► Discovers available browser (Chrome/Firefox/Edge)
     ├─► Locates matching WebDriver
@@ -75,16 +75,16 @@ logger.Info(Operation.StartUp, "Application started")
 try
     │
     ▼
-serviceProvider.GetRequiredService<IBotService>().Run()
+serviceProvider.GetRequiredService<IBotService>().RunAsync()
     │
-    ├─► BotService.Run()
+    ├─► BotService.RunAsync()
     │   ├─► LogIn()
     │   ├─► ClaimReward()
     │   └─► OpenPot()
     │   └─► ExecutionReport { IsSuccessful, FailedOperations }
     │
     ▼
-Environment.ExitCode = ResolveExitCode(report)
+return ResolveExitCode(report)
     │
     ├─► 0 when the report is successful
     └─► 1 when an unexpected operation failed
@@ -94,13 +94,13 @@ catch (AggregateException ex)
     │
     ├─► foreach innerException
     │   └─► logger.Fatal(Operation.Unknown, OperationStatus.Failure, innerException)
-    └─► Environment.ExitCode = 1
+    └─► Main returns 1
     │
     ▼
 catch (Exception ex)
     │
     ├─► logger.Fatal(Operation.Unknown, OperationStatus.Failure, ex)
-    └─► Environment.ExitCode = 1
+    └─► Main returns 1
     │
     ▼
 finally
@@ -140,7 +140,7 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 ### 2. WebDriver Initialisation
 
-**File:** `Program.Main` → `new WebDriverFactory(debugSettings).Create()`
+**File:** `Program.Main` → `await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)`
 
 **External:** `WebDriverFactory`
 
@@ -192,18 +192,18 @@ logger.Info(Operation.StartUp, "Application started");
 ```csharp
 try
 {
-    ExecutionReport report = serviceProvider.GetRequiredService<IBotService>().Run();
-    Environment.ExitCode = ResolveExitCode(report);
+    ExecutionReport report = serviceProvider.await serviceProvider.GetRequiredService<IBotService>().RunAsync();
+    return ResolveExitCode(report);
 }
 catch (AggregateException exception)
 {
     LogFatalExceptions(logger, exception);
-    Environment.ExitCode = FailureExitCode;
+    return FailureExitCode;
 }
 catch (Exception exception)
 {
     logger.Fatal(Operation.Unknown, OperationStatus.Failure, exception);
-    Environment.ExitCode = FailureExitCode;
+    return FailureExitCode;
 }
 finally
 {
@@ -211,7 +211,7 @@ finally
 }
 ```
 
-- **Guard Scope:** `IBotService.Run()`, exit-code assignment, and the `finally` cleanup
+- **Guard Scope:** `IBotService.RunAsync()`, exit-code assignment, and the `finally` cleanup
 - **Excluded from Guard:** Configuration loading, credential validation, WebDriver initialisation, DI construction, logger resolution
 - **Fatal Logging:** Uses `Operation.Unknown` (built-in) with `OperationStatus.Failure`
 - **Driver Cleanup:** Always executed in `finally`
