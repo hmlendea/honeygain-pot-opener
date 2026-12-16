@@ -10,9 +10,9 @@ namespace HoneygainPotOpener.ArchitectureTests.Support
     {
         internal SourceDocument(string logicalName, string text)
         {
-            LogicalName = logicalName;
+            LogicalName = logicalName.Replace('\\', '/');
             Text = text;
-            FileName = logicalName[(logicalName.LastIndexOf('/') + 1)..];
+            FileName = LogicalName[(LogicalName.LastIndexOf('/') + 1)..];
             Stem = FileName.EndsWith(".cs", StringComparison.Ordinal)
                 ? FileName[..^3]
                 : FileName;

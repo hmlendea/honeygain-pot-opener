@@ -207,7 +207,7 @@ dotnet test --no-build --verbosity normal
 
 ### Continuous Integration
 
-The [.github/workflows/dotnet.yml](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/dotnet.yml) workflow restores dependencies, compiles the solution, and invokes `dotnet test` with .NET 10.x for pushes and pull requests to `master`.
+The [.github/workflows/dotnet.yml](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/dotnet.yml) workflow restores dependencies, compiles the solution, and invokes `dotnet test` with .NET 10.x on Linux, macOS, and Windows for pushes and pull requests to `master`.
 
 ### Release
 
@@ -241,7 +241,7 @@ git push origin v1.1.3
 
 | Workflow | Purpose | What it does |
 |----------|---------|--------------|
-| [ .NET ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/dotnet.yml) | Continuous integration | Restores dependencies, builds the solution, and runs all tests on pushes and pull requests to `master`. |
+| [ .NET ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/dotnet.yml) | Continuous integration | Restores dependencies, builds the solution, and runs all tests on Linux, macOS, and Windows for pushes and pull requests to `master`. |
 | [ GitHub Release ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/github-release.yml) | Release publication | Builds the per-platform release archives for the published release tag and attaches them to the GitHub release. |
 | [ Security ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/security.yml) | Automated security scanning | Checks dependencies for known vulnerabilities and runs CodeQL static analysis for C# on pushes and pull requests to `master`, and on a weekly schedule. |
 
