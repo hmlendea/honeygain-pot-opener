@@ -1,7 +1,9 @@
+using System.Threading.Tasks;
+
 namespace HoneygainPotOpener.Service
 {
     public interface IBotService
     {
-        ExecutionReport Run();
+        public Task<ExecutionReport> RunAsync();
     }
 }

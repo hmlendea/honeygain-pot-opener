@@ -53,7 +53,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [Test]
         public void GivenSerializedRequest_WhenDeserialized_ThenTimestampRoundTrips()
         {
-            DateTimeOffset expected = new(2023, 2, 14, 8, 73 == 73 ? 30 : 30, 0, TimeSpan.Zero);
+            DateTimeOffset expected = new(2023, 2, 14, 8, 30, 0, TimeSpan.Zero);
             UpdatePotLastOpenedAtRequest request = new() { PotLastOpenedAt = expected };
 
             string json = JsonSerializer.Serialize(request, SerializerOptions);

@@ -47,6 +47,20 @@ namespace HoneygainPotOpener.UnitTests.Service
         private static OrchestratorClient CreateClient(HttpClient httpClient, string? url, string? apiKey)
             => new(new OrchestratorSettings { Url = url!, ApiKey = apiKey! }, httpClient, Logger.Object);
 
+        private static async Task<TException> CaptureExceptionAsync<TException>(Func<Task> action)
+            where TException : Exception
+        {
+            TException? exception = await Assert.ThrowsAsync<TException>(action);
+
+            if (exception is null)
+            {
+                throw new InvalidOperationException(
+                    $"The expected {typeof(TException).Name} was not thrown.");
+            }
+
+            return exception;
+        }
+
         private static CancellationToken CancelledToken()
         {
             CancellationTokenSource source = new();
@@ -59,7 +73,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, null, "dummy-api-key");
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("settings.Url"));
         }
@@ -69,7 +84,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, "https://example.com", null);
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("settings.ApiKey"));
         }
@@ -79,7 +95,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, null, string.Empty);
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("settings.Url"));
         }
@@ -89,7 +106,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, string.Empty, null);
 
-            ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentException exception = await CaptureExceptionAsync<ArgumentException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.Multiple(() =>
             {
@@ -106,7 +124,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, url, "dummy-api-key");
 
-            ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentException exception = await CaptureExceptionAsync<ArgumentException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("settings.Url"));
         }
@@ -118,7 +137,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, "https://example.com", apiKey);
 
-            ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentException exception = await CaptureExceptionAsync<ArgumentException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.Multiple(() =>
             {
@@ -132,7 +152,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!, Logger.Object);
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("httpClient"));
         }
@@ -150,7 +171,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = new(new OrchestratorSettings { Url = null!, ApiKey = "dummy-api-key" }, null!, Logger.Object);
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetNextPotAccountAsync(CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.GetNextPotAccountAsync(CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("settings.Url"));
         }
@@ -176,7 +198,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, "https://example.com", "dummy-api-key");
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdatePotLastOpenedAtAsync(null!, PotOpenedAt, CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.UpdatePotLastOpenedAtAsync(null!, PotOpenedAt, CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("emailAddress"));
         }
@@ -188,7 +211,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, "https://example.com", "dummy-api-key");
 
-            ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await client.UpdatePotLastOpenedAtAsync(email, PotOpenedAt, CancellationToken.None))!;
+            ArgumentException exception = await CaptureExceptionAsync<ArgumentException>(
+                async () => await client.UpdatePotLastOpenedAtAsync(email, PotOpenedAt, CancellationToken.None));
 
             Assert.Multiple(() =>
             {
@@ -202,7 +226,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, null, "dummy-api-key");
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdatePotLastOpenedAtAsync(null!, PotOpenedAt, CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.UpdatePotLastOpenedAtAsync(null!, PotOpenedAt, CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("emailAddress"));
         }
@@ -212,7 +237,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, null, "dummy-api-key");
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("settings.Url"));
         }
@@ -222,7 +248,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = CreateClient(httpClient, "https://example.com", null);
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("settings.ApiKey"));
         }
@@ -232,7 +259,8 @@ namespace HoneygainPotOpener.UnitTests.Service
         {
             OrchestratorClient client = new(new OrchestratorSettings { Url = "https://example.com", ApiKey = "dummy-api-key" }, null!, Logger.Object);
 
-            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None))!;
+            ArgumentNullException exception = await CaptureExceptionAsync<ArgumentNullException>(
+                async () => await client.UpdatePotLastOpenedAtAsync("test@example.com", PotOpenedAt, CancellationToken.None));
 
             Assert.That(exception.ParamName, Is.EqualTo("httpClient"));
         }

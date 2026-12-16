@@ -239,12 +239,19 @@ namespace HoneygainPotOpener.ArchitectureTests
         {
             foreach (SourceDocument document in SourceDocuments.Production)
             {
+                bool referencesFetcher = document.Text.Contains("UserAgentFetcher", StringComparison.Ordinal);
+                bool referencesFetcherContract = document.Text.Contains("IUserAgentFetcher", StringComparison.Ordinal);
+
                 foreach (string line in document.Lines.Where(l => l.Contains("user-agent", StringComparison.OrdinalIgnoreCase)))
                 {
                     Assert.That(
-                        line.Contains("UserAgentFetcher", StringComparison.Ordinal),
+                        referencesFetcher || referencesFetcherContract,
                         Is.True,
                         $"{document.FileName}: user-agent values must come from UserAgentFetcher: {line.Trim()}");
+                    Assert.That(
+                        line.Contains("Mozilla/5.0", StringComparison.Ordinal),
+                        Is.False,
+                        $"{document.FileName}: user-agent values must not be hardcoded: {line.Trim()}");
                 }
             }
         }

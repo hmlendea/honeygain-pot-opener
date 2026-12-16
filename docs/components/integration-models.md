@@ -248,7 +248,7 @@ Browser (Chrome/Firefox/Edge)
 ### Called From
 `Program.cs`:
 ```csharp
-IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
+IWebDriver webDriver = await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None);
 ```
 
 ### Behaviour
@@ -296,7 +296,7 @@ Uses `It.Is<string>(s => s.Contains(...))` to match selector strings without exa
 1. Add method to `IHoneygainProcessor`
 2. Implement in `HoneygainProcessor` with new selectors
 3. Add method to `BotService` with logging pattern
-4. Call from `BotService.Run()` in desired order
+4. Call from `BotService.RunAsync()` in desired order
 5. Add tests in `HoneygainProcessorTests`
 
 ### Updating Selectors (Honeygain UI Change)

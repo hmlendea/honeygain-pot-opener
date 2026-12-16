@@ -12,11 +12,17 @@ namespace HoneygainPotOpener.Processors
         AccountCredentials credentials)
         : IHoneygainProcessor
     {
+        private const string ClaimRewardUnavailableMessage
+            = "There is no reward available to be claimed at this time.";
+
+        private const string PotUnavailableMessage
+            = "The Lucky Pot cannot be opened at this time.";
+
         public static string HomePageUrl => "https://honeygain.com";
 
         public static string DashboardUrl => "https://dashboard.honeygain.com";
 
-        public static string LogInUrl => $"{DashboardUrl}/login";
+        public static string LogInUrl => string.Concat(DashboardUrl, "/login");
 
         private static string EmailAddressInputSelector => Select.ById("email");
 
@@ -51,8 +57,7 @@ namespace HoneygainPotOpener.Processors
         {
             if (!webProcessor.IsElementVisible(ClaimRewardButtonSelector))
             {
-                throw new InvalidOperationException(
-                    "There is no reward available to be claimed at this time.");
+                throw new InvalidOperationException(ClaimRewardUnavailableMessage);
             }
 
             webProcessor.Click(ClaimRewardButtonSelector);
@@ -64,8 +69,7 @@ namespace HoneygainPotOpener.Processors
 
             if (!webProcessor.IsElementVisible(OpenPotButtonSelector))
             {
-                throw new InvalidOperationException(
-                    "The Lucky Pot cannot be opened at this time.");
+                throw new InvalidOperationException(PotUnavailableMessage);
             }
 
             webProcessor.Click(OpenPotButtonSelector);

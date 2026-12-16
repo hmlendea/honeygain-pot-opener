@@ -29,7 +29,7 @@ Program (composition)
 **Responsibilities:**
 - Loads `appsettings.json` with optional file and change monitoring
 - Binds `OrchestratorSettings` and `DebugSettings` once at startup (singleton)
-- Initialises `IWebDriver` via `new WebDriverFactory(debugSettings).Create()`
+- Initialises `IWebDriver` via `await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)`
 - Registers services in `ServiceCollection`:
   - `OrchestratorSettings`, `DebugSettings` — singleton
   - `ILogger` → `NuciLogger` — singleton
@@ -53,7 +53,7 @@ Program (composition)
 **Location:** `HoneygainPotOpener/Service/BotService.cs`
 
 **Responsibilities:**
-- Implements `IBotService.Run()` → calls `LogIn()`, `ClaimReward()`, `OpenPot()` in fixed order and returns `ExecutionReport`
+- Implements `IBotService.RunAsync()` → calls `LogIn()`, `ClaimReward()`, `OpenPot()` in fixed order and returns `ExecutionReport`
 - Each operation is handled by `ExecuteOperation`:
   1. Creates `LogInfo` with `MyLogInfoKey.Username` = `settings.EmailAddress`
   2. Logs `OperationStatus.Started`
@@ -152,10 +152,10 @@ logfile.log (if enabled)
 ```
 1. Process starts
 2. Program.LoadConfiguration() → binds settings
-3. new WebDriverFactory(debugSettings).Create()
+3. await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)
 4. ServiceCollection registration
 5. logger.Info(Operation.StartUp)
-6. botService.Run()
+6. botService.RunAsync()
    ├─ LogIn()
    │   ├─ logger.Info(LogIn, Started, Username)
    │   ├─ processor.LogIn()
@@ -183,7 +183,7 @@ logfile.log (if enabled)
        │   └─ Click(open pot button)
        ├─ catch → logger.Error(OpenPot, Failure, ex, Username)
        └─ logger.Info(OpenPot, Success, Username)
-7. Environment.ExitCode = ResolveExitCode(report)
+7. return ResolveExitCode(report)
 8. webDriver.Quit() in finally
 ```
 
@@ -202,7 +202,7 @@ logfile.log (if enabled)
 ### Honeygain Processing
 - **Interface:** `IHoneygainProcessor`
 - **Implementation:** `HoneygainProcessor`
-- **To extend:** Add methods to interface and implementation; update `BotService.Run()` to call new operations
+- **To extend:** Add methods to interface and implementation; update `BotService.RunAsync()` to call new operations
 
 ### Browser Automation
 - **Interface:** `IWebProcessor`

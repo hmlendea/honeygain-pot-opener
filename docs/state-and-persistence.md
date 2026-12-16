@@ -25,7 +25,7 @@ This application has **no persistent state**. It is a stateless, single-run cons
 
 ### WebDriver Session
 
-- Created at startup via `new WebDriverFactory(debugSettings).Create()`
+- Created at startup via `await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)`
 - Wrapped by `SeleniumWebProcessor`
 - **Ends at `driver.Quit()` in finally block**
 - No session persistence across runs
@@ -70,7 +70,7 @@ Init WebDriver → Browser session (memory + OS process)
 Build DI Container → Service instances (memory)
   │
   ▼
-BotService.Run()
+BotService.RunAsync()
   │
   ├─► LogIn() → Honeygain session (browser cookies, memory)
   ├─► ClaimReward() → Reads page state (DOM)

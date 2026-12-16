@@ -188,7 +188,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 1. **Wait before check** — unlike `ClaimReward`, waits for element first
 2. **Race condition guard** — double-check visibility after wait
 3. **Business logic failure = Error** — "pot not available" is logged as Error (not Warn)
-4. **Always continues** — `BotService.Run()` completes after `OpenPot()` regardless
+4. **Always continues** — `BotService.RunAsync()` completes after `OpenPot()` regardless
 5. **Selector is inline** — not a constant, defined in method body
 6. **No retry** — single wait/check/click per process invocation
 

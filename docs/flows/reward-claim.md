@@ -160,7 +160,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 1. **No wait before visibility check** — immediate check (unlike `OpenPot`)
 2. **Business logic failure = Warn** — "no reward" is expected, not an error
-3. **Always continues** — `BotService.Run()` proceeds to `OpenPot()` regardless
+3. **Always continues** — `BotService.RunAsync()` proceeds to `OpenPot()` regardless
 4. **Selector is inline** — not a constant, defined in method body
 5. **No retry** — single check per process invocation
 

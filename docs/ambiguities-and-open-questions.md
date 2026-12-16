@@ -96,7 +96,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ### 10. Exit Codes
 
-**Resolved:** `Program.Main` sets `Environment.ExitCode` from `ExecutionReport.IsSuccessful` and from the guarded exception handlers.
+**Resolved:** `Program.Main` sets the `Main` return value from `ExecutionReport.IsSuccessful` and from the guarded exception handlers.
 
 - `0` when no unexpected operation failed, including when the reward was simply unavailable.
 - `1` on an unexpected `LogIn` or `OpenPot` failure, a guarded exception, or incomplete credentials.
@@ -126,7 +126,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 ### 3. Headless Mode Detection
 
-**Question:** Does `new WebDriverFactory(debugSettings).Create()` properly configure headless Chrome when debug mode is disabled?
+**Question:** Does `await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)` properly configure headless Chrome when debug mode is disabled?
 
 **Concerns:** Some sites detect headless and block. May need `--disable-blink-features=AutomationControlled`.
 

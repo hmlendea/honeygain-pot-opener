@@ -14,7 +14,7 @@
 - Daemon mode with internal scheduler — rejected due to complexity and resource management concerns
 - Background service with periodic execution — rejected as it would require persistent state and scheduling logic
 
-**Evidence:** `Program.Main` calls `botService.Run()` once and exits; `README.md` states "The application exits after the reward and Lucky Pot operations have been attempted."
+**Evidence:** `Program.Main` calls `botService.RunAsync()` once and exits; `README.md` states "The application exits after the reward and Lucky Pot operations have been attempted."
 
 ## 2. Browser Automation via Selenium (Not API)
 
@@ -110,7 +110,7 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 ## 7. Exit Code Reflects Execution Outcome
 
-**Decision:** `Program.Main` sets `Environment.ExitCode` from the `ExecutionReport` returned by `IBotService.Run`.
+**Decision:** `Program.Main` sets the `Main` return value from the `ExecutionReport` returned by `IBotService.RunAsync`.
 
 **Rationale:**
 - External schedulers can distinguish a complete pass from an incomplete one without parsing logs
@@ -121,11 +121,11 @@ config.Bind(nameof(DebugSettings), debugSettings);
 - `0` means no unexpected operation failed; `1` means `LogIn` or `OpenPot` failed, a guarded exception occurred, or credentials were incomplete
 - `ClaimReward` failure alone still exits `0`
 
-**Evidence:** `Program.ResolveExitCode`, `Program.RunBot`, and `ExecutionReport.IsSuccessful`; `Main` declares no parameters and writes `Environment.ExitCode` before returning.
+**Evidence:** `Program.ResolveExitCode`, `Program.RunBotAsync`, and `ExecutionReport.IsSuccessful`; `Main` declares no parameters and writes the `Main` return value before returning.
 
 ## 8. WebDriver Initialisation Before DI Container
 
-**Decision:** `new WebDriverFactory(debugSettings).Create()` is called before `ServiceCollection` construction.
+**Decision:** `await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)` is called before `ServiceCollection` construction.
 
 **Rationale:**
 - WebDriver creation may fail (no browser/driver found) — failing early before DI setup
@@ -137,7 +137,7 @@ config.Bind(nameof(DebugSettings), debugSettings);
 
 **Evidence:** `Program.cs`:
 ```csharp
-IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
+IWebDriver webDriver = await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None);
 // ... then ServiceCollection
 ```
 

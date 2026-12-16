@@ -13,7 +13,7 @@ The application services layer contains the orchestration logic (`BotService`) t
 ```csharp
 public interface IBotService
 {
-    ExecutionReport Run();
+    Task<ExecutionReport> RunAsync();
 }
 ```
 
@@ -25,7 +25,7 @@ public sealed class BotService(
     OrchestratorSettings settings,
     ILogger logger) : IBotService
 {
-    public ExecutionReport Run()
+    public async Task<ExecutionReport> RunAsync()
     {
         List<Operation> failedOperations = [];
 
@@ -175,7 +175,7 @@ OpenPot executes
 
 | Change | Impact | Considerations |
 |--------|--------|----------------|
-| Add new operation | Add method to `IHoneygainProcessor`, `HoneygainProcessor`, `BotService.Run()` | Follow the same logging pattern; choose whether the failure is expected |
+| Add new operation | Add method to `IHoneygainProcessor`, `HoneygainProcessor`, `BotService.RunAsync()` | Follow the same logging pattern; choose whether the failure is expected |
 | Change operation order | Modify `Run()` method | May break assumptions (e.g., login must precede others) |
 | Change log severity | Modify `LogFailure` | `ClaimReward` uses `Warn`; others use `Error` |
 | Change failure policy | Modify the `isFailureExpected` argument | Expected failures are logged but excluded from `ExecutionReport` |

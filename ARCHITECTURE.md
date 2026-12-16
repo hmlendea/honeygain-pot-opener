@@ -177,7 +177,7 @@ The principal runtime sequence is:
 2. `Program` retrieves the next account from the orchestrator before creating any WebDriver. A `404` response means that every account already opened its pot today: the process exits with code `0` and no browser is created.
 3. `Program` initialises an available WebDriver before constructing the dependency-injection container.
 4. The composition root registers settings, the retrieved credentials, the WebDriver, logging, browser processing, Honeygain processing, the orchestrator client, and orchestration services, then records startup.
-5. `BotService.Run` invokes `LogIn`, `ClaimReward`, and `OpenPot` synchronously and in that fixed order. Only when `OpenPot` succeeds does it invoke `UpdatePotLastOpenedAt`, which updates the pot opening timestamp in the orchestrator.
+5. `BotService.RunAsync` invokes `LogIn`, `ClaimReward`, and `OpenPot` synchronously and in that fixed order. Only when `OpenPot` succeeds does it invoke `UpdatePotLastOpenedAt`, which updates the pot opening timestamp in the orchestrator.
 6. `HoneygainProcessor` translates each operation into `IWebProcessor` calls. Login navigates to the dashboard login page, handles cookie consent, submits the retrieved credentials, and waits for dashboard content.
 7. `BotService` catches each operation exception, records it, and continues. Reward failures use warning severity and are expected; login, Lucky Pot, and pot timestamp update failures use error severity and are included in the result.
 8. `BotService` records success only when an operation returns normally and returns an `ExecutionReport`.
@@ -254,7 +254,7 @@ The local process-to-file boundary and the browser-to-Honeygain boundary are the
 
 `HoneygainProcessor` reports unavailable reward and pot controls with `InvalidOperationException`; automation dependencies can raise additional exceptions. `BotService` catches every exception independently for login, reward, pot, and pot timestamp update operations. It records reward failures as warnings and the other operation failures as errors, then continues. The timestamp update runs only after a successful pot opening. Each method emits a success event after its `catch`, so a success record is currently not evidence that the browser operation completed.
 
-`Program` catches `AggregateException` and general exceptions only around service resolution and `IBotService.Run`, records fatal events, saves the crash screenshot and page (when enabled in `debugSettings`) next to the log file, and terminates the WebDriver in `finally`. Configuration loading, WebDriver initialisation, container construction, and logger resolution occur before this guard. Failures during those phases can terminate directly, and a failure after driver creation but before entry into the guard can bypass explicit driver termination. No retry or compensating action is implemented.
+`Program` catches `AggregateException` and general exceptions only around service resolution and `IBotService.RunAsync`, records fatal events, saves the crash screenshot and page (when enabled in `debugSettings`) next to the log file, and terminates the WebDriver in `finally`. Configuration loading, WebDriver initialisation, container construction, and logger resolution occur before this guard. Failures during those phases can terminate directly, and a failure after driver creation but before entry into the guard can bypass explicit driver termination. No retry or compensating action is implemented.
 
 ### Observability
 

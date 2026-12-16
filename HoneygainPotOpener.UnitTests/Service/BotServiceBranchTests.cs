@@ -61,11 +61,11 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenEveryStepFailing_WhenRun_ThenAllStepsAttemptedInOrderAndFailuresExcludeClaimReward()
+        public async Task GivenEveryStepFailing_WhenRun_ThenAllStepsAttemptedInOrderAndFailuresExcludeClaimReward()
         {
             FailEveryProcessorStep();
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -84,7 +84,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         [TestCase("LogIn")]
         [TestCase("ClaimReward")]
         [TestCase("OpenPot")]
-        public void GivenStepThrows_WhenRun_ThenLaterStepsStillRun(string failingStep)
+        public async Task GivenStepThrows_WhenRun_ThenLaterStepsStillRun(string failingStep)
         {
             if (failingStep == "LogIn")
             {
@@ -101,7 +101,7 @@ namespace HoneygainPotOpener.UnitTests.Service
                 mockProcessor.Setup(processor => processor.OpenPot()).Throws(new InvalidOperationException("open failed"));
             }
 
-            botService.Run();
+            await botService.RunAsync();
 
             mockProcessor.Verify(processor => processor.LogIn(), Times.Once);
             mockProcessor.Verify(processor => processor.ClaimReward(), Times.Once);
@@ -109,12 +109,12 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenLogInFailsAndClaimSucceeds_WhenOpenPotFails_ThenUpdateIsSkipped()
+        public async Task GivenLogInFailsAndClaimSucceeds_WhenOpenPotFails_ThenUpdateIsSkipped()
         {
             mockProcessor.Setup(processor => processor.LogIn()).Throws(new InvalidOperationException("login failed"));
             mockProcessor.Setup(processor => processor.OpenPot()).Throws(new InvalidOperationException("open failed"));
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -124,11 +124,11 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenOnlyClaimRewardFails_WhenRun_ThenUpdateStillRunsAndReportIsSuccessful()
+        public async Task GivenOnlyClaimRewardFails_WhenRun_ThenUpdateStillRunsAndReportIsSuccessful()
         {
             mockProcessor.Setup(processor => processor.ClaimReward()).Throws(new InvalidOperationException("claim failed"));
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -140,13 +140,13 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenUpdateFailsSynchronously_WhenRun_ThenFailureIsReportedWithErrorLog()
+        public async Task GivenUpdateFailsSynchronously_WhenRun_ThenFailureIsReportedWithErrorLog()
         {
             mockOrchestratorClient
                 .Setup(client => client.UpdatePotLastOpenedAtAsync(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
                 .Throws(new InvalidOperationException("sync failure"));
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -160,12 +160,12 @@ namespace HoneygainPotOpener.UnitTests.Service
         [TestCase(typeof(ArgumentException))]
         [TestCase(typeof(TimeoutException))]
         [TestCase(typeof(OperationCanceledException))]
-        public void GivenOpenPotThrowsAnyExceptionType_WhenRun_ThenItIsCapturedAsFailure(Type exceptionType)
+        public async Task GivenOpenPotThrowsAnyExceptionType_WhenRun_ThenItIsCapturedAsFailure(Type exceptionType)
         {
             Exception failure = (Exception)Activator.CreateInstance(exceptionType, "open failed")!;
             mockProcessor.Setup(processor => processor.OpenPot()).Throws(failure);
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -176,7 +176,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenThrownException_WhenLogged_ThenSameExceptionInstanceIsPassedToLogger()
+        public async Task GivenThrownException_WhenLogged_ThenSameExceptionInstanceIsPassedToLogger()
         {
             InvalidOperationException failure = new("login failed");
             mockProcessor.Setup(processor => processor.LogIn()).Throws(failure);
@@ -184,13 +184,13 @@ namespace HoneygainPotOpener.UnitTests.Service
             mockLogger.Setup(logger => logger.Error(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()))
                 .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>((_, _, exception, _) => logged = exception);
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.That(logged, Is.SameAs(failure));
         }
 
         [Test]
-        public void GivenClaimRewardThrows_WhenLogged_ThenWarnReceivesSameExceptionAndErrorReceivesNothingForClaim()
+        public async Task GivenClaimRewardThrows_WhenLogged_ThenWarnReceivesSameExceptionAndErrorReceivesNothingForClaim()
         {
             InvalidOperationException failure = new("claim failed");
             mockProcessor.Setup(processor => processor.ClaimReward()).Throws(failure);
@@ -198,7 +198,7 @@ namespace HoneygainPotOpener.UnitTests.Service
             mockLogger.Setup(logger => logger.Warn(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()))
                 .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>((_, _, exception, _) => warned = exception);
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -208,13 +208,13 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenAnyLogCall_WhenRun_ThenEveryLogInfoCarriesTheUsernameKeyAndEmailValue()
+        public async Task GivenAnyLogCall_WhenRun_ThenEveryLogInfoCarriesTheUsernameKeyAndEmailValue()
         {
             List<LogInfo> captured = [];
             mockLogger.Setup(logger => logger.Info(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<IEnumerable<LogInfo>>()))
                 .Callback<Operation, OperationStatus, IEnumerable<LogInfo>>((_, _, infos) => captured.AddRange(infos));
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -226,7 +226,7 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenFailureLogs_WhenRun_ThenLogInfosAlsoCarryUsername()
+        public async Task GivenFailureLogs_WhenRun_ThenLogInfosAlsoCarryUsername()
         {
             FailEveryProcessorStep();
             List<LogInfo> captured = [];
@@ -235,7 +235,7 @@ namespace HoneygainPotOpener.UnitTests.Service
             mockLogger.Setup(logger => logger.Warn(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()))
                 .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>((_, _, _, infos) => captured.AddRange(infos));
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -245,9 +245,9 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenSuccess_WhenRun_ThenNoErrorOrWarnIsLogged()
+        public async Task GivenSuccess_WhenRun_ThenNoErrorOrWarnIsLogged()
         {
-            botService.Run();
+            await botService.RunAsync();
 
             mockLogger.Verify(logger => logger.Error(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()), Times.Never);
             mockLogger.Verify(logger => logger.Warn(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()), Times.Never);
@@ -257,21 +257,21 @@ namespace HoneygainPotOpener.UnitTests.Service
         [TestCase("1970-01-01T00:00:00+00:00")]
         [TestCase("2023-02-14T00:00:00+00:00")]
         [TestCase("9999-12-31T23:59:59+00:00")]
-        public void GivenDifferentClockValues_WhenRun_ThenOrchestratorReceivesClockValueVerbatim(string isoNow)
+        public async Task GivenDifferentClockValues_WhenRun_ThenOrchestratorReceivesClockValueVerbatim(string isoNow)
         {
             DateTimeOffset now = DateTimeOffset.Parse(isoNow);
             BotService subject = CreateBotService(now);
 
-            subject.Run();
+            await subject.RunAsync();
 
             mockOrchestratorClient.Verify(client => client.UpdatePotLastOpenedAtAsync(credentials.EmailAddress, now, CancellationToken.None), Times.Once);
         }
 
         [Test]
-        public void GivenRunCalledTwice_WhenAllSucceed_ThenEachRunIsIndependentAndReportsAreSeparate()
+        public async Task GivenRunCalledTwice_WhenAllSucceed_ThenEachRunIsIndependentAndReportsAreSeparate()
         {
-            ExecutionReport first = botService.Run();
-            ExecutionReport second = botService.Run();
+            ExecutionReport first = await botService.RunAsync();
+            ExecutionReport second = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -284,13 +284,13 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenFirstRunFails_WhenSecondRunRuns_ThenFailuresDoNotLeakBetweenRuns()
+        public async Task GivenFirstRunFails_WhenSecondRunRuns_ThenFailuresDoNotLeakBetweenRuns()
         {
             mockProcessor.Setup(processor => processor.OpenPot()).Throws(new InvalidOperationException("open failed"));
-            ExecutionReport first = botService.Run();
+            ExecutionReport first = await botService.RunAsync();
 
             mockProcessor.Setup(processor => processor.OpenPot());
-            ExecutionReport second = botService.Run();
+            ExecutionReport second = await botService.RunAsync();
 
             Assert.Multiple(() =>
             {
@@ -301,64 +301,64 @@ namespace HoneygainPotOpener.UnitTests.Service
         }
 
         [Test]
-        public void GivenNullProcessor_WhenRun_ThenNullReferenceExceptionEscapesBeforeAnyLogging()
+        public async Task GivenNullProcessor_WhenRun_ThenNullReferenceExceptionEscapesBeforeAnyLogging()
         {
             BotService subject = new(null!, mockOrchestratorClient.Object, credentials, new FixedTimeProvider(PotOpenedAt), mockLogger.Object);
 
-            Assert.Throws<NullReferenceException>(() => subject.Run());
+            await Assert.ThrowsAsync<NullReferenceException>(async () => await subject.RunAsync());
             Assert.That(events, Is.Empty);
         }
 
         [Test]
-        public void GivenNullLogger_WhenRun_ThenNullReferenceExceptionEscapes()
+        public async Task GivenNullLogger_WhenRun_ThenNullReferenceExceptionEscapes()
         {
             BotService subject = new(mockProcessor.Object, mockOrchestratorClient.Object, credentials, new FixedTimeProvider(PotOpenedAt), null!);
 
-            Assert.Throws<NullReferenceException>(() => subject.Run());
+            await Assert.ThrowsAsync<NullReferenceException>(async () => await subject.RunAsync());
         }
 
         [Test]
-        public void GivenNullCredentials_WhenRun_ThenNullReferenceExceptionEscapes()
+        public async Task GivenNullCredentials_WhenRun_ThenNullReferenceExceptionEscapes()
         {
             BotService subject = new(mockProcessor.Object, mockOrchestratorClient.Object, null!, new FixedTimeProvider(PotOpenedAt), mockLogger.Object);
 
-            Assert.Throws<NullReferenceException>(() => subject.Run());
+            await Assert.ThrowsAsync<NullReferenceException>(async () => await subject.RunAsync());
         }
 
         [Test]
-        public void GivenNullTimeProvider_WhenPotOpened_ThenUpdateFailsAsReportedFailure()
+        public async Task GivenNullTimeProvider_WhenPotOpened_ThenUpdateFailsAsReportedFailure()
         {
             BotService subject = new(mockProcessor.Object, mockOrchestratorClient.Object, credentials, null!, mockLogger.Object);
 
-            ExecutionReport report = subject.Run();
+            ExecutionReport report = await subject.RunAsync();
 
             Assert.That(report.FailedOperations.Select(operation => operation.Name), Is.EqualTo(new[] { "UpdatePotLastOpenedAt" }));
         }
 
         [Test]
-        public void GivenNullOrchestratorClient_WhenPotOpened_ThenUpdateFailsAsReportedFailure()
+        public async Task GivenNullOrchestratorClient_WhenPotOpened_ThenUpdateFailsAsReportedFailure()
         {
             BotService subject = new(mockProcessor.Object, null!, credentials, new FixedTimeProvider(PotOpenedAt), mockLogger.Object);
 
-            ExecutionReport report = subject.Run();
+            ExecutionReport report = await subject.RunAsync();
 
             Assert.That(report.FailedOperations.Select(operation => operation.Name), Is.EqualTo(new[] { "UpdatePotLastOpenedAt" }));
         }
 
         [Test]
-        public void GivenCancelledUpdateTask_WhenRun_ThenFailureIsReported()
+        public async Task GivenCancelledUpdateTask_WhenRun_ThenFailureIsReported()
         {
             mockOrchestratorClient
                 .Setup(client => client.UpdatePotLastOpenedAtAsync(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
                 .Returns(Task.FromCanceled(new CancellationToken(true)));
 
-            ExecutionReport report = botService.Run();
+            ExecutionReport report = await botService.RunAsync();
 
             Assert.That(report.FailedOperations.Select(operation => operation.Name), Is.EqualTo(new[] { "UpdatePotLastOpenedAt" }));
         }
 
         [Test]
-        public void GivenFaultedUpdateTask_WhenRun_ThenOriginalExceptionIsLogged()
+        public async Task GivenFaultedUpdateTask_WhenRun_ThenOriginalExceptionIsLogged()
         {
             InvalidOperationException failure = new("orchestrator down");
             mockOrchestratorClient
@@ -368,13 +368,13 @@ namespace HoneygainPotOpener.UnitTests.Service
             mockLogger.Setup(logger => logger.Error(It.IsAny<Operation>(), It.IsAny<OperationStatus>(), It.IsAny<Exception>(), It.IsAny<IEnumerable<LogInfo>>()))
                 .Callback<Operation, OperationStatus, Exception, IEnumerable<LogInfo>>((_, _, exception, _) => logged = exception);
 
-            botService.Run();
+            await botService.RunAsync();
 
             Assert.That(logged, Is.SameAs(failure));
         }
 
         [Test]
-        public void GivenBlankEmail_WhenRun_ThenOrchestratorReceivesBlankEmailVerbatim()
+        public async Task GivenBlankEmail_WhenRun_ThenOrchestratorReceivesBlankEmailVerbatim()
         {
             BotService subject = new(
                 mockProcessor.Object,
@@ -383,7 +383,7 @@ namespace HoneygainPotOpener.UnitTests.Service
                 new FixedTimeProvider(PotOpenedAt),
                 mockLogger.Object);
 
-            subject.Run();
+            await subject.RunAsync();
 
             mockOrchestratorClient.Verify(client => client.UpdatePotLastOpenedAtAsync("   ", PotOpenedAt, CancellationToken.None), Times.Once);
         }

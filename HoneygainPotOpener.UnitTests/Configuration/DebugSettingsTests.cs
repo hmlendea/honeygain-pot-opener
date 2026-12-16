@@ -43,9 +43,9 @@ namespace HoneygainPotOpener.UnitTests.Configuration
         {
             DebugSettings settings = new();
 
-            Assert.That(settings.ChromeBinaryPath, Is.EqualTo(string.Empty));
-            Assert.That(settings.ChromeDriverPath, Is.EqualTo(string.Empty));
-            Assert.That(settings.FirefoxBinaryPath, Is.EqualTo(string.Empty));
+            Assert.That(settings.ChromeBinaryPath, Is.Empty);
+            Assert.That(settings.ChromeDriverPath, Is.Empty);
+            Assert.That(settings.FirefoxBinaryPath, Is.Empty);
             Assert.That(settings.DriverInitializationTimeoutSeconds, Is.EqualTo(0));
         }
 

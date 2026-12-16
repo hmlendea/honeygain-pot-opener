@@ -34,8 +34,8 @@
 
 | Exception | Context | Handling |
 |-----------|---------|----------|
-| `AggregateException` | `IBotService.Run()` | Log each inner as Fatal |
-| `Exception` | `IBotService.Run()` | Log as Fatal |
+| `AggregateException` | `IBotService.RunAsync()` | Log each inner as Fatal |
+| `Exception` | `IBotService.RunAsync()` | Log as Fatal |
 | Any other | Config load, WebDriver init, DI build | **Unguarded** — process crashes |
 
 ## Handling Patterns
@@ -165,7 +165,7 @@ BotService.ExecuteOperation(LogIn) catch (Exception ex)
     ├─► failedOperations.Add(LogIn)
     │
     ▼
-BotService.Run() continues to ClaimReward()
+BotService.RunAsync() continues to ClaimReward()
 ```
 
 ### Reward Claim Failure (No Reward)
@@ -185,7 +185,7 @@ BotService.ExecuteOperation(ClaimReward) catch (Exception ex)
     ├─► failure is expected → not recorded in ExecutionReport
     │
     ▼
-BotService.Run() continues to OpenPot()
+BotService.RunAsync() continues to OpenPot()
 ```
 
 ### Pot Opening Failure (Not Available)
@@ -207,7 +207,7 @@ BotService.ExecuteOperation(OpenPot) catch (Exception ex)
     ├─► failedOperations.Add(OpenPot)
     │
     ▼
-BotService.Run() completes and returns a failed ExecutionReport
+BotService.RunAsync() completes and returns a failed ExecutionReport
 ```
 
 ### Unguarded Startup Failure
@@ -262,7 +262,7 @@ Program.Main()
 |--------|--------|-------|
 | Add retry logic | Changes single-pass design; requires async or blocking | `BotService`, `IHoneygainProcessor` |
 | Change log severity | Affects log analysis/alerting | `BotService.LogFailure` |
-| Change failure expectation | Affects exit code and failure reporting | `BotService.Run` argument |
+| Change failure expectation | Affects exit code and failure reporting | `BotService.RunAsync` argument |
 | Add custom exceptions | Better error discrimination | New exception classes, `HoneygainProcessor`, `BotService` |
 | Add recovery actions | Compensating logic on failure | `BotService` catch block |
 | Guard startup phases | Prevent unguarded crashes | `Program.Main` (expand try scope) |

@@ -48,8 +48,8 @@ namespace HoneygainPotOpener.UnitTests.Configuration
             Assert.Multiple(() =>
             {
                 Assert.That(first, Is.Not.SameAs(second));
-                Assert.That(first.Equals(second), Is.False);
-                Assert.That(first.Equals(first), Is.True);
+                Assert.That(first, Is.Not.EqualTo(second));
+                Assert.That(first, Is.EqualTo(first));
             });
         }
 
@@ -60,9 +60,9 @@ namespace HoneygainPotOpener.UnitTests.Configuration
 
             Assert.Multiple(() =>
             {
-                Assert.That(credentials.Equals((AccountCredentials?)null), Is.False);
-                Assert.That(credentials.Equals("test@example.com"), Is.False);
-                Assert.That(credentials.Equals(42), Is.False);
+                Assert.That(credentials, Is.Not.EqualTo((AccountCredentials?)null));
+                Assert.That(credentials, Is.Not.EqualTo((object)"test@example.com"));
+                Assert.That(credentials, Is.Not.EqualTo((object)42));
             });
         }
 

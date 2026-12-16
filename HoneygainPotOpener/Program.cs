@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Net.Http;
 using System.Threading;
+using System.Threading.Tasks;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ using NuciWeb.HTTP;
 using OpenQA.Selenium;
 
 using HoneygainPotOpener.Configuration;
+using HoneygainPotOpener.Logging;
 using HoneygainPotOpener.Processors;
 using HoneygainPotOpener.Service;
 
@@ -24,135 +26,167 @@ namespace HoneygainPotOpener
 {
     public sealed class Program
     {
-        private static int SuccessExitCode => 0;
+        private const string AppSettingsFileName = "appsettings.json";
 
-        private static int FailureExitCode => 1;
+        private const int FailureExitCode = 1;
 
-        private static void Main()
+        private const string LoggerSettingsSectionName = "nuciLoggerSettings";
+
+        private const int SuccessExitCode = 0;
+
+        public static async Task<int> Main()
         {
-            IConfiguration config = LoadConfiguration();
-
-            OrchestratorSettings orchestratorSettings = new();
-            DebugSettings debugSettings = new();
-            config.Bind(nameof(OrchestratorSettings), orchestratorSettings);
-            config.Bind(nameof(DebugSettings), debugSettings);
+            IConfiguration configuration = LoadConfiguration();
+            OrchestratorSettings orchestratorSettings = LoadOrchestratorSettings(configuration);
 
             if (!orchestratorSettings.HasValidConfiguration)
             {
                 Console.Error.WriteLine(
                     "The orchestrator URL and API key are missing from the configuration.");
 
-                Environment.ExitCode = FailureExitCode;
-
-                return;
+                return FailureExitCode;
             }
 
-            NuciLoggerSettings loggerSettings = new();
-            config.GetSection("nuciLoggerSettings").Bind(loggerSettings);
+            DebugSettings debugSettings = LoadDebugSettings(configuration);
+            NuciLoggerSettings loggerSettings = LoadLoggerSettings(configuration);
+            ILogger logger = new NuciLogger(loggerSettings);
 
-            HttpClient httpClient = HttpClientCreator.Create();
+            using HttpClient httpClient = HttpClientCreator.Create();
+
+            return await RetrieveCredentialsAndRunAsync(
+                configuration,
+                orchestratorSettings,
+                debugSettings,
+                loggerSettings,
+                logger,
+                httpClient).ConfigureAwait(false);
+        }
+
+        private static async Task<int> RetrieveCredentialsAndRunAsync(
+            IConfiguration configuration,
+            OrchestratorSettings orchestratorSettings,
+            DebugSettings debugSettings,
+            NuciLoggerSettings loggerSettings,
+            ILogger logger,
+            HttpClient httpClient)
+        {
+            IOrchestratorClient orchestratorClient = new OrchestratorClient(
+                orchestratorSettings,
+                httpClient,
+                logger);
+
+            AccountCredentials? credentials;
 
             try
             {
-                IOrchestratorClient orchestratorClient = new OrchestratorClient(
-                    orchestratorSettings,
-                    httpClient,
-                    new NuciLogger(loggerSettings));
-
-                AccountCredentials? credentials = orchestratorClient
+                credentials = await orchestratorClient
                     .GetNextPotAccountAsync(CancellationToken.None)
-                    .GetAwaiter()
-                    .GetResult();
-
-                if (credentials is null)
-                {
-                    Console.WriteLine(
-                        "All accounts already opened their pot today. Nothing left to do.");
-
-                    Environment.ExitCode = SuccessExitCode;
-
-                    return;
-                }
-
-                IWebDriver? webDriver = null;
-
-                try
-                {
-                    webDriver = new WebDriverFactory(debugSettings).Create();
-
-                    IServiceProvider serviceProvider = BuildServiceProvider(
-                        config,
-                        orchestratorSettings,
-                        debugSettings,
-                        credentials,
-                        httpClient,
-                        loggerSettings,
-                        webDriver);
-
-                    RunBot(serviceProvider);
-                }
-                catch (AggregateException exception)
-                {
-                    Console.Error.WriteLine(
-                        $"Failed to start the web browser driver: {exception.Message}");
-
-                    Environment.ExitCode = FailureExitCode;
-                    SaveCrashArtifacts(webDriver, debugSettings, loggerSettings);
-                }
-                catch (Exception exception)
-                {
-                    Console.Error.WriteLine(
-                        $"Failed to start or run the bot: {exception.Message}");
-
-                    Environment.ExitCode = FailureExitCode;
-                    SaveCrashArtifacts(webDriver, debugSettings, loggerSettings);
-                }
-                finally
-                {
-                    webDriver?.Quit();
-                }
+                    .ConfigureAwait(false);
             }
             catch (Exception exception)
             {
                 Console.Error.WriteLine(
                     $"Failed to retrieve the next account from the orchestrator: {exception.Message}");
 
-                Environment.ExitCode = FailureExitCode;
+                return FailureExitCode;
             }
-            finally
+
+            if (credentials is null)
             {
-                httpClient.Dispose();
+                Console.WriteLine("All accounts already opened their pot today. Nothing left to do.");
+
+                return SuccessExitCode;
             }
+
+            return await ExecuteAsync(
+                configuration,
+                orchestratorSettings,
+                debugSettings,
+                loggerSettings,
+                credentials,
+                httpClient).ConfigureAwait(false);
         }
 
-        private static void RunBot(IServiceProvider serviceProvider)
+        private static async Task<int> ExecuteAsync(
+            IConfiguration configuration,
+            OrchestratorSettings orchestratorSettings,
+            DebugSettings debugSettings,
+            NuciLoggerSettings loggerSettings,
+            AccountCredentials credentials,
+            HttpClient httpClient)
         {
-            ILogger logger = serviceProvider.GetRequiredService<ILogger>();
+            IWebDriverFactory webDriverFactory = new WebDriverFactory(debugSettings);
 
-            logger.Info(Operation.StartUp, "Application started");
+            IWebDriver? webDriver = null;
 
             try
             {
-                ExecutionReport report = serviceProvider
-                    .GetRequiredService<IBotService>()
-                    .Run();
+                webDriver = await webDriverFactory
+                    .CreateAsync(CancellationToken.None)
+                    .ConfigureAwait(false);
 
-                Environment.ExitCode = ResolveExitCode(report);
+                IServiceProvider serviceProvider = BuildServiceProvider(
+                    configuration,
+                    orchestratorSettings,
+                    debugSettings,
+                    loggerSettings,
+                    credentials,
+                    httpClient,
+                    webDriver);
+
+                return await RunBotAsync(serviceProvider).ConfigureAwait(false);
+            }
+            catch (AggregateException exception)
+            {
+                Console.Error.WriteLine(
+                    $"Failed to start the web browser driver: {exception.Message}");
+
+                SaveCrashArtifacts(webDriver, debugSettings, loggerSettings);
+
+                return FailureExitCode;
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine(
+                    $"Failed to start or run the bot: {exception.Message}");
+
+                SaveCrashArtifacts(webDriver, debugSettings, loggerSettings);
+
+                return FailureExitCode;
+            }
+            finally
+            {
+                webDriver?.Quit();
+            }
+        }
+
+        private static async Task<int> RunBotAsync(IServiceProvider serviceProvider)
+        {
+            ILogger logger = serviceProvider.GetRequiredService<ILogger>();
+
+            logger.Info(Operation.StartUp, OperationStatus.Started, "Application started");
+
+            try
+            {
+                ExecutionReport report = await serviceProvider
+                    .GetRequiredService<IBotService>()
+                    .RunAsync()
+                    .ConfigureAwait(false);
+
+                return ResolveExitCode(report);
             }
             catch (AggregateException exception)
             {
                 LogFatalExceptions(logger, exception);
-
-                Environment.ExitCode = FailureExitCode;
-                SaveCrashArtifactsFromProvider(serviceProvider);
             }
             catch (Exception exception)
             {
-                logger.Fatal(Operation.Unknown, OperationStatus.Failure, exception);
-
-                Environment.ExitCode = FailureExitCode;
-                SaveCrashArtifactsFromProvider(serviceProvider);
+                logger.Fatal(Operation.StartUp, OperationStatus.Failure, exception);
             }
+
+            SaveCrashArtifactsFromProvider(serviceProvider);
+
+            return FailureExitCode;
         }
 
         private static int ResolveExitCode(ExecutionReport report)
@@ -171,19 +205,20 @@ namespace HoneygainPotOpener
         {
             foreach (Exception innerException in exception.InnerExceptions)
             {
-                logger.Fatal(Operation.Unknown, OperationStatus.Failure, innerException);
+                logger.Fatal(Operation.StartUp, OperationStatus.Failure, innerException);
             }
         }
 
         private static IServiceProvider BuildServiceProvider(
-            IConfiguration config,
+            IConfiguration configuration,
             OrchestratorSettings orchestratorSettings,
             DebugSettings debugSettings,
+            NuciLoggerSettings loggerSettings,
             AccountCredentials credentials,
             HttpClient httpClient,
-            NuciLoggerSettings loggerSettings,
             IWebDriver webDriver) => new ServiceCollection()
-                .AddNuciLoggerSettings(config)
+                .AddNuciLoggerSettings(configuration)
+                .AddSingleton(TimeProvider.System)
                 .AddSingleton(orchestratorSettings)
                 .AddSingleton(debugSettings)
                 .AddSingleton(loggerSettings)
@@ -194,7 +229,6 @@ namespace HoneygainPotOpener
                 .AddTransient<IWebProcessor, SeleniumWebProcessor>()
                 .AddSingleton<IHoneygainProcessor, HoneygainProcessor>()
                 .AddSingleton<IOrchestratorClient, OrchestratorClient>()
-                .AddSingleton(TimeProvider.System)
                 .AddSingleton<IBotService, BotService>()
                 .BuildServiceProvider();
 
@@ -222,9 +256,9 @@ namespace HoneygainPotOpener
             {
                 action();
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                Console.Error.WriteLine(ex);
+                Console.Error.WriteLine(exception);
             }
         }
 
@@ -233,17 +267,15 @@ namespace HoneygainPotOpener
             DebugSettings debugSettings,
             NuciLoggerSettings loggerSettings)
         {
-            if (webDriver is null ||
-                !debugSettings.IsCrashScreenshotEnabled)
+            if (webDriver is null || !debugSettings.IsCrashScreenshotEnabled)
             {
                 return;
             }
 
             string filePath = GetDebugFilePath(loggerSettings, debugSettings.CrashScreenshotFileName);
+            ITakesScreenshot screenshotDriver = (ITakesScreenshot)webDriver;
 
-            ((ITakesScreenshot)webDriver)
-                .GetScreenshot()
-                .SaveAsFile(filePath);
+            screenshotDriver.GetScreenshot().SaveAsFile(filePath);
         }
 
         private static void SaveCrashPage(
@@ -251,8 +283,7 @@ namespace HoneygainPotOpener
             DebugSettings debugSettings,
             NuciLoggerSettings loggerSettings)
         {
-            if (webDriver is null ||
-                !debugSettings.IsCrashPageEnabled)
+            if (webDriver is null || !debugSettings.IsCrashPageEnabled)
             {
                 return;
             }
@@ -275,7 +306,35 @@ namespace HoneygainPotOpener
         }
 
         private static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
-            .AddJsonFile("appsettings.json", true, true)
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile(AppSettingsFileName, true, true)
             .Build();
+
+        private static OrchestratorSettings LoadOrchestratorSettings(IConfiguration configuration)
+        {
+            OrchestratorSettings settings = new();
+
+            configuration.GetSection(OrchestratorSettings.SectionName).Bind(settings);
+
+            return settings;
+        }
+
+        private static DebugSettings LoadDebugSettings(IConfiguration configuration)
+        {
+            DebugSettings settings = new();
+
+            configuration.GetSection(DebugSettings.SectionName).Bind(settings);
+
+            return settings;
+        }
+
+        private static NuciLoggerSettings LoadLoggerSettings(IConfiguration configuration)
+        {
+            NuciLoggerSettings settings = new();
+
+            configuration.GetSection(LoggerSettingsSectionName).Bind(settings);
+
+            return settings;
+        }
     }
 }

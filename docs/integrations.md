@@ -53,7 +53,7 @@
 | **Type** | Browser automation abstraction |
 | **Packages** | `NuciWeb` 4.0.0, `NuciWeb.Automation` 1.0.0, `NuciWeb.Automation.Selenium` 1.0.2 |
 | **Integration** | `IWebProcessor` interface implemented by `SeleniumWebProcessor` |
-| **WebDriver** | Auto-initialised via `new WebDriverFactory(debugSettings).Create()` |
+| **WebDriver** | Auto-initialised via `await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)` |
 | **Browser** | Chrome/Chromium (auto-detected) |
 
 ### Selenium WebDriver
@@ -79,7 +79,7 @@
 
 | Method | Called By | Calls |
 |--------|-----------|-------|
-| `Run()` → `ExecutionReport` | `Program.RunBot` | `ExecuteOperation` for `LogIn`, `ClaimReward`, and `OpenPot` |
+| `RunAsync()` → `ExecutionReport` | `Program.RunBotAsync` | `ExecuteOperation` for `LogIn`, `ClaimReward`, and `OpenPot` |
 | `ExecuteOperation(LogIn)` | `Run()` | `IHoneygainProcessor.LogIn()`, then success or failure logging |
 | `ExecuteOperation(ClaimReward)` | `Run()` | `IHoneygainProcessor.ClaimReward()`, expected failure policy |
 | `ExecuteOperation(OpenPot)` | `Run()` | `IHoneygainProcessor.OpenPot()`, then success or failure logging |
@@ -141,7 +141,7 @@ services.AddNuciLoggerSettings(config)
 
 // Web automation
 services.AddSingleton<IWebProcessor>(sp => {
-    IWebDriver webDriver = new WebDriverFactory(debugSettings).Create();
+    IWebDriver webDriver = await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None);
     return new SeleniumWebProcessor(driver);
 });
 

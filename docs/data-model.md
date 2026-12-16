@@ -47,7 +47,7 @@ public sealed class DebugSettings
 
 | Property | Type | Default | Source | Used By |
 |----------|------|---------|--------|---------|
-| `IsDebugMode` | bool | `false` | `appsettings.json:debugSettings.isDebugMode` | `new WebDriverFactory(debugSettings).Create()` |
+| `IsDebugMode` | bool | `false` | `appsettings.json:debugSettings.isDebugMode` | `await new WebDriverFactory(debugSettings).CreateAsync(CancellationToken.None)` |
 | `IsHeadless` | bool (computed) | `true` | Derived | Not consumed by the entry point; available for consumers that prefer the inverted flag |
 
 **Lifecycle:** Same as OrchestratorSettings
@@ -186,7 +186,7 @@ ConfigurationBuilder.Bind()
        DI Container (Singleton instances)
               │
               ▼
-    BotService.Run()
+    BotService.RunAsync()
               │
               ├─► HoneygainProcessor.LogIn()
               │       └─► IWebProcessor (Selenium) → Honeygain Web UI
