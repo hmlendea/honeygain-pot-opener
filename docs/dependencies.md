@@ -77,6 +77,8 @@ HoneygainPotOpener.UnitTests (net10.0)
 | Selenium | Update with NuciWeb.Automation.Selenium |
 | Test packages | Update independently; no runtime impact |
 
+Automated update pull requests are produced by Dependabot through the daily `.github/dependabot.yml` configuration. Development-only test packages are consolidated into a single grouped pull request; the `.NET` and Security workflows validate every generated pull request.
+
 ### Version Constraints
 
 ```xml

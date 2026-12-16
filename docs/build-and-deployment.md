@@ -312,6 +312,10 @@ The workflow runs when a GitHub release is published. It determines the .NET ver
 
 The `Security Scan` job runs on pushes and pull requests to `master` and on a weekly schedule. It restores the solution, runs `dotnet list package --vulnerable --include-transitive`, and performs CodeQL static analysis for `csharp` through `github/codeql-action/init@v4` and `github/codeql-action/analyze@v4`. Results are uploaded to the repository [Security](https://github.com/hmlendea/honeygain-pot-opener/security) tab using the `security-events: write` permission, which requires the repository to remain public.
 
+### Dependabot (`.github/dependabot.yml`)
+
+Dependabot watches the NuGet manifests at the repository root and opens pull requests that bump package references. The configuration schedules a daily check, limits the number of concurrently open pull requests, groups development-only test packages into a single `test-dependencies` pull request, and prefixes commit subjects with `deps`. Dependabot is not a GitHub Actions workflow; its configuration lives at the repository root and the existing `.NET` and `Security` workflows validate each generated pull request.
+
 ## Verification
 
 ### Post-Deployment Checks

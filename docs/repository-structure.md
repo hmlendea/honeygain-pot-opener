@@ -5,6 +5,7 @@
 ```
 honeygain-pot-opener/
 ├── .github/
+│   ├── dependabot.yml              # Automated NuGet dependency update pull requests
 │   └── workflows/
 │       ├── dotnet.yml              # CI: build, test on push/PR to master
 │       ├── security.yml            # Security: dependency audit and CodeQL analysis
