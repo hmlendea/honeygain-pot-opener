@@ -237,11 +237,14 @@ git push origin v1.1.3
 | `NuciWeb.Automation` | `1.0.1` | Runtime | Provides browser automation abstractions. |
 | `NuciWeb.Automation.Selenium` | `1.0.3` | Runtime | Implements browser automation through Selenium. |
 
+Dependabot is configured in `.github/dependabot.yml`. It opens automated pull requests to update NuGet package references. Dependency changes are validated by the `.NET` workflow.
+
 ## ⚙️ GitHub Actions
 
 | Workflow | Purpose | What it does |
 |----------|---------|--------------|
 | [ .NET ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/dotnet.yml) | Continuous integration | Restores dependencies, builds the solution, and runs all tests on Linux, macOS, and Windows for pushes and pull requests to `master`. |
+| [ Dependabot ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/dependabot.yml) | Automated dependency updates | Opens pull requests to update NuGet package references daily; the `.NET` and `Security` workflows apply to those pull requests. |
 | [ GitHub Release ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/github-release.yml) | Release publication | Builds the per-platform release archives for the published release tag and attaches them to the GitHub release. |
 | [ Security ](https://github.com/hmlendea/honeygain-pot-opener/blob/master/.github/workflows/security.yml) | Automated security scanning | Checks dependencies for known vulnerabilities and runs CodeQL static analysis for C# on pushes and pull requests to `master`, and on a weekly schedule. |
 

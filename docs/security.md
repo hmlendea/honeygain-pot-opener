@@ -119,6 +119,8 @@ webProcessor.SetText(Select.ById("password"), settings.Password);
 
 Automated dependency vulnerability scanning and CodeQL static analysis run through `.github/workflows/security.yml` on pushes and pull requests to `master`, and on a weekly schedule. Findings are published to the repository Security tab.
 
+Dependency updates are proposed by Dependabot through `.github/dependabot.yml`, which checks the NuGet manifests daily. Because the Security workflow runs on every pull request, each proposed update receives a vulnerability scan and CodeQL analysis before it is merged.
+
 ### VULN-001: Plain Text Credentials in Config File
 
 | Aspect | Detail |

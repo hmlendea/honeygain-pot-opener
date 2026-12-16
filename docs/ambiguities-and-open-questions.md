@@ -178,7 +178,7 @@ logger.Info(operation, OperationStatus.Success, logInfos);
 
 **Question:** How often should dependencies be updated?
 
-**Current:** Exact versions pinned. No automated Dependabot/Renovate.
+**Current:** Exact versions pinned. Dependabot opens update pull requests daily through `.github/dependabot.yml`, grouping development-only test packages.
 
 **Options:** Monthly, per .NET release, security-only, never.
 

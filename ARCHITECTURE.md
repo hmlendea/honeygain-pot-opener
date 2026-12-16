@@ -320,6 +320,7 @@ The principal dependency rules are:
 | `NuciLog` 1.2.0 and `NuciLog.Core` 2.6.0 | Supply structured operation logging | `Program` and `BotService` | Logging configuration and event semantics depend on NuciLog contracts. |
 | Honeygain dashboard | Supplies authentication, rewards, Lucky Pot state, and page structure | `HoneygainProcessor` through the browser | Upstream interface revisions can invalidate selectors without a compile-time signal. |
 | Local browser and WebDriver | Execute the automated web session | `IWebDriver` and `SeleniumWebProcessor` | A compatible local browser environment is necessary for runtime operation. |
+| Dependabot | Opens NuGet dependency update pull requests on a daily schedule | `.github/dependabot.yml` | Package currency is proposed automatically, while acceptance remains gated by the continuous-integration and security workflows. |
 | Maintainer release workflow | Produces the per-platform release artefacts through the remotely retrieved .NET release helper | `.github/workflows/github-release.yml` | Release execution depends on external mutable content and requires inspection before maintainer use. |
 
 ## 🚀 Deployment and Operations
@@ -405,6 +406,7 @@ The selected processor is retained by a singleton `HoneygainProcessor` during on
 | Structured logging identifiers | `Logging/` |
 | Runtime configuration | `appsettings.json` |
 | Continuous integration | `.github/workflows/dotnet.yml` |
+| Automated dependency updates | `.github/dependabot.yml` |
 | Automated security scanning | `.github/workflows/security.yml` |
 | Release packaging and publication | `.github/workflows/github-release.yml` |
 
